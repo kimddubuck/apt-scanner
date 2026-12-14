@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아파트 노후·슬럼화 위험 지도 (실험)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html,body{margin:0;height:100%;font-family:-apple-system,"Malgun Gothic",sans-serif;font-size:13px;color:#222}
+  #map{position:absolute;inset:0 0 0 340px}
+  #side{position:absolute;left:0;top:0;bottom:0;width:340px;overflow-y:auto;background:#fafafa;border-right:1px solid #ddd;padding:14px 16px;box-sizing:border-box}
+  h1{font-size:16px;margin:0 0 4px}
+  .sub{color:#777;font-size:12px;margin-bottom:12px}
+  .box{background:#fff;border:1px solid #e3e3e3;border-radius:8px;padding:10px 12px;margin-bottom:10px}
+  .box b.t{display:block;margin-bottom:6px;font-size:13px}
+  label{display:block;margin:4px 0}
+  input[type=range]{width:100%}
+  .yr{font-size:22px;font-weight:700}
+  .row{display:flex;justify-content:space-between;align-items:center;margin:3px 0}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  .cnt{font-variant-numeric:tabular-nums;color:#555}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  td{padding:2px 0;border-bottom:1px solid #f0f0f0}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr.click{cursor:pointer} tr.click:hover{background:#f3f6ff}
+  .note{font-size:11.5px;color:#666;line-height:1.55}
+  select,input[type=text]{width:100%;padding:4px;box-sizing:border-box}
+  .fl{display:grid;grid-template-columns:1fr 62px 10px 62px;gap:3px;align-items:center;margin:3px 0;font-size:12px}
+  .fl input{width:100%;padding:3px;box-sizing:border-box;font-size:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+  .chip{border:1px solid #ccc;background:#fff;border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer}
+  .chip.on{background:#2f4fbf;color:#fff;border-color:#2f4fbf}
+  .btn{border:1px solid #ccc;background:#fff;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
+  .gray{filter:saturate(.7) brightness(1.03)}
+  .pop b{font-size:14px} .pop .k{color:#888}
+  @media(max-width:700px){#side{width:100%;height:45%;bottom:auto}#map{inset:45% 0 0 0}}
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>아파트 노후·슬럼화 위험 지도</h1>
+  <div class="sub">아파트매치 실거래 데이터 기반 실험 · 단지 <span id="total"></span>곳</div>
+
+  <div class="box">
+    <b class="t">기준 연도</b>
+    <div class="yr" id="yrLabel">2026</div>
+    <input type="range" id="year" min="2026" max="2080" step="1" value="2040">
+    <div class="note">슬라이더를 움직이면 그 해에 각 단지가 어느 단계인지 보여줍니다.</div>
+  </div>
+
+  <div class="box">
+    <b class="t">보기 방식</b>
+    <select id="mode">
+      <option value="risk">슬럼화 위험 (건물 노후 × 재건축 난이도)</option>
+      <option value="stage">노후 단계만</option>
+      <option value="turn">거래 회전율 (안 팔리는 집)</option>
+      <option value="far">용적률</option>
+      <option value="shop">주변 상권 (반경 500m 상가 수)</option>
+      <option value="floor">층수</option>
+    </select>
+    <div id="legend" style="margin-top:8px"></div>
+    <div class="note" id="polyNote" style="margin-top:6px"></div>
+    <label style="margin-top:8px"><input type="checkbox" id="zoneOn" checked> 상권 영역 표시 (보라 점선 = 상권, 진할수록 상가 많음)</label>
+    <div id="zoneLegend" class="note"></div>
+  </div>
+
+  <div class="box">
+    <b class="t">가정 (직접 바꿔보세요)</b>
+    <label>기본 수명: <b id="lifeLabel">60</b>년
+      <input type="range" id="life" min="40" max="80" step="5" value="60"></label>
+    <label><input type="checkbox" id="eraAdj" checked> 설계 시기 보정 적용</label>
+    <div class="note">1989년 이전 −10년 · 1990년대 −5년(대량 공급기, 해사 사용 논란) · 2000년대 0 · 2010년 이후 +5년(고강도 콘크리트·내진 강화)</div>
+    <label style="margin-top:6px">재건축 어려움 기준 용적률: <b id="farLabel">250</b>% 초과
+      <input type="range" id="farT" min="150" max="350" step="10" value="250"></label>
+    <div class="note">용적률을 아직 모르는 단지는 16층 이상이면 어려움으로 봅니다(15층까지는 재건축 가능으로 봄).</div>
+    <label style="margin-top:6px">대규모 수선 시작: 준공 후 <b id="repLabel">30</b>년
+      <input type="range" id="rep" min="20" max="40" step="5" value="30"></label>
+  </div>
+
+  <div class="box">
+    <b class="t">필터 <span style="font-weight:normal;color:#888;font-size:11.5px">· 조건은 모두 겹쳐 적용 · <span id="shown"></span></span></b>
+    <label>지역 (예: 서울, 부산 해운대)<input type="text" id="q" placeholder="전체"></label>
+    <div class="chips" id="chips"></div>
+    <div id="ranges"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+      <label style="margin:0"><input type="checkbox" id="keepUnknown"> 값 모르는 단지도 남기기</label>
+      <button class="btn" id="resetF">조건 초기화</button>
+    </div>
+    <label><input type="checkbox" id="onlyHigh"> 재건축 어려운 단지만</label>
+    <label><input type="checkbox" id="onlyRisk"> 위험 단지만 표시</label>
+    <label><input type="checkbox" id="onlyRd"> 정비구역 단지만</label>
+    <label><input type="checkbox" id="noRd"> 정비구역 단지 빼기</label>
+  </div>
+
+  <div class="box">
+    <b class="t" id="sumTitle">요약</b>
+    <div id="summary"></div>
+  </div>
+
+  <div class="box">
+    <b class="t">슬럼화 위험 단지가 많은 지역</b>
+    <table id="top"></table>
+  </div>
+
+  <div class="box note">
+    <b class="t" style="color:#222">계산 방법</b>
+    • <b>기능 한계 연도</b> = 준공연도 + 수명(보정 포함)<br>
+    • <b>재건축 어려움</b> = 용적률이 기준(기본 250%)을 넘는 단지. 이미 높게 지어져 새로 늘릴 세대가 적어서 일반분양으로 공사비를 대기 어렵습니다. 용적률을 모르면 16층 이상으로 대신 판단합니다(15층까지는 가능으로 봄).<br>
+    • 용적률은 건축물대장 총괄표제부 값입니다. 수집 현황: <span id="farCnt"></span><br>
+    • <b>거래 회전율</b> = 최근 3년 거래 건수 ÷ 세대수 ÷ 3 (1년에 세대의 몇 %가 팔렸나). 판정에는 넣지 않고 보기·필터로만 씁니다.<br>
+    • 상가 수는 소상공인시장진흥공단 상가(상권)정보입니다(판정에는 넣지 않음). 수집 현황: <span id="shopCnt"></span><br>
+    • <b>정비구역</b>(파랑) = 단지 대표 지번이 정비구역·재정비촉진지구 안(국토부 토지이용계획). 구역 지정 여부만 알 수 있고 사업 단계(조합·착공)는 모릅니다. 수집 현황: <span id="rdCnt"></span><br>
+    • <b>슬럼화 판정은 건물만 봅니다</b>: 기능 한계 도달 + 재건축 어려움 = 위험 · 한계 10년 전 + 재건축 어려움 = 주의 · 한계 근접이지만 재건축 여유 = 관찰.<br><br>
+    <b style="color:#222">한계</b><br>
+    • 최고층은 거래된 층 중 가장 높은 층이라 실제보다 낮을 수 있습니다.<br>
+    • "250% 넘으면 재건축 불가"는 업계의 대략적인 기준입니다. 1기 신도시 특별법처럼 용적률을 올려주는 제도가 생기면 기준이 달라집니다.<br>
+    • 실제 수명은 관리·리모델링·법 개정(재건축 연한, 용적률 완화)에 따라 크게 달라집니다. 경향을 보는 용도입니다.<br>
+    • 좌표가 없는 단지 약 4,300곳은 빠져 있습니다.
+  </div>
+</div>
+<div id="map"></div>
+
+<script src="data.js"></script>
+<script src="상권영역.js" onerror="window.ZONE=null"></script>
+<script src="경계.js" onerror="window.POLY=null"></script>
+<script>
+const C = {};
+APT.cols.forEach((c,i)=>C[c]=i);
+const rows = APT.r;
+document.getElementById('total').textContent = rows.length.toLocaleString();
+
+const map = L.map('map', {preferCanvas:true}).setView([36.4,127.8], 7);
+// 아파트매치와 같은 VWorld(국토부) 지도
+L.tileLayer('https://api.vworld.kr/req/wmts/1.0.0/D5FA780D-E92F-3BB0-BBA2-7DD5F5FBECF7/Base/{z}/{y}/{x}.png', {
+  attribution:'&copy; VWorld 국토교통부', maxZoom:19
+}).addTo(map);
+const renderer = L.canvas({padding:0.5});
+
+const $ = id => document.getElementById(id);
+const S = {
+  normal:  {c:'#4caf50', t:'정상'},
+  repair:  {c:'#fbc02d', t:'대규모 수선 비용 구간'},
+  decide:  {c:'#fb8c00', t:'재건축 판단 시점 (한계 10년 전)'},
+  end:     {c:'#c62828', t:'기능 한계 도달'},
+};
+const F = [
+  {max:5,  c:'#43a047', t:'1~5층 (재건축 여유 큼)'},
+  {max:15, c:'#fdd835', t:'6~15층 (보통)'},
+  {max:24, c:'#fb8c00', t:'16~24층 (어려움)'},
+  {max:999,c:'#b71c1c', t:'25층 이상 (매우 어려움)'},
+];
+const FA = [
+  {max:-1,  c:'#bdbdbd', t:'아직 모름'},
+  {max:180, c:'#43a047', t:'180% 이하 (재건축 여유 큼)'},
+  {max:250, c:'#fdd835', t:'181~250% (보통)'},
+  {max:300, c:'#fb8c00', t:'251~300% (사실상 어려움)'},
+  {max:1e9, c:'#b71c1c', t:'300% 초과 (매우 어려움)'},
+];
+const TU = [
+  {max:-1,  c:'#bdbdbd', t:'세대수 몰라 계산 못 함'},
+  {max:1,   c:'#b71c1c', t:'연 1% 미만 (거의 안 팔림)'},
+  {max:2,   c:'#fb8c00', t:'1~2%'},
+  {max:4,   c:'#fdd835', t:'2~4%'},
+  {max:1e9, c:'#43a047', t:'4% 이상 (잘 팔림)'},
+];
+function turn(r){ return r[C.hh]>0 ? r[C.vol]/r[C.hh]/3*100 : -1; }
+const SH = [
+  {max:-1,   c:'#bdbdbd', t:'아직 모름'},
+  {max:10,   c:'#8bc34a', t:'10개 이하'},
+  {max:50,   c:'#fdd835', t:'11~50개'},
+  {max:300,  c:'#fb8c00', t:'51~300개'},
+  {max:1000, c:'#e53935', t:'301~1000개'},
+  {max:2000, c:'#3f6fd8', t:'1001~2000개'},
+  {max:1e9,  c:'#7b2cbf', t:'2000개 초과'},
+];
+function farOf(r){ return r[C.far]>0 ? r[C.far] : -1; }
+function hard(r){ const f=farOf(r); return f>0 ? f > +$('farT').value : r[C.maxF] > 15; }
+const R = {
+  risk:  {c:'#b71c1c', t:'슬럼화 위험 (기능 한계 도달 + 재건축 어려움)'},
+  watch: {c:'#fb8c00', t:'주의 (한계 10년 전 + 재건축 어려움)'},
+  weak:  {c:'#fdd835', t:'관찰 (한계 근접이지만 재건축 여유 있음)'},
+  redev: {c:'#1e88e5', t:'정비구역 (재건축·재개발 구역 지정됨)'},
+  ok:    {c:'#43a047', t:'당분간 괜찮음'},
+};
+
+// ── 여러 조건 필터: 항목마다 최소~최대, 빈칸이면 조건 없음 ──
+const FL = [
+  {id:'age',  t:'입주년차(년)',     v:r=>2026-r[C.by]},
+  {id:'hh',   t:'세대수',           v:r=>r[C.hh]||null},
+  {id:'far',  t:'용적률(%)',        v:r=>r[C.far]>0?r[C.far]:null},
+  {id:'fl',   t:'최고층',           v:r=>r[C.maxF]},
+  {id:'ppy',  t:'평당가(만원)',     v:r=>r[C.ppy]||null},
+  {id:'rel',  t:'지역 대비 가격(%)',v:r=>r[C.rel]||null},
+  {id:'turn', t:'연 회전율(%)',     v:r=>{const x=turn(r);return x>=0?x:null}},
+  {id:'shop', t:'500m 상가 수',     v:r=>r[C.shop]>=0?r[C.shop]:null},
+];
+const CHIPS = [
+  {t:'30년차 이상',     set:{age:[30,'']}},
+  {t:'20년차 이하',     set:{age:['',20]}},
+  {t:'용적률 250% 이상',set:{far:[250,'']}},
+  {t:'용적률 200% 이하',set:{far:['',200]}},
+  {t:'16층 이상',       set:{fl:[16,'']}},
+  {t:'30층 이상',       set:{fl:[30,'']}},
+  {t:'300세대 이상',    set:{hh:[300,'']}},
+  {t:'1000세대 이상',   set:{hh:[1000,'']}},
+  {t:'회전율 1% 미만',  set:{turn:['',0.99]}},
+  {t:'지역 평균보다 저렴',set:{rel:['',99]}},
+];
+$('ranges').innerHTML = FL.map(f=>`<div class="fl"><span>${f.t}</span><input type="number" id="f_${f.id}_a" placeholder="최소"><span>~</span><input type="number" id="f_${f.id}_b" placeholder="최대"></div>`).join('');
+function chipOn(c){ return Object.entries(c.set).every(([k,[a,b]])=>$('f_'+k+'_a').value==String(a)&&$('f_'+k+'_b').value==String(b)); }
+function drawChips(){
+  $('chips').innerHTML = CHIPS.map((c,i)=>`<button class="chip${chipOn(c)?' on':''}" data-i="${i}">${c.t}</button>`).join('');
+  document.querySelectorAll('#chips .chip').forEach(b=>b.onclick=()=>{
+    const c=CHIPS[b.dataset.i], on=chipOn(c);
+    for(const [k,[a,bb]] of Object.entries(c.set)){ $('f_'+k+'_a').value=on?'':a; $('f_'+k+'_b').value=on?'':bb; }
+    drawChips(); update();
+  });
+}
+let FA_ACTIVE=[];
+function readF(){ FA_ACTIVE = FL.map(f=>({f, a:$('f_'+f.id+'_a').value, b:$('f_'+f.id+'_b').value})).filter(x=>x.a!==''||x.b!==''); }
+function passF(r){
+  for(const {f,a,b} of FA_ACTIVE){
+    const v=f.v(r);
+    if(v===null){ if($('keepUnknown').checked) continue; return false; }
+    if(a!=='' && v < +a) return false;
+    if(b!=='' && v > +b) return false;
+  }
+  return true;
+}
+FL.forEach(f=>['a','b'].forEach(s=>$('f_'+f.id+'_'+s).addEventListener('input',()=>{drawChips(); deb();})));
+$('resetF').onclick=()=>{ FL.forEach(f=>{$('f_'+f.id+'_a').value='';$('f_'+f.id+'_b').value='';}); $('q').value=''; drawChips(); update(); };
+
+function eraAdj(by){
+  if(!$('eraAdj').checked) return 0;
+  if(by<1990) return -10;
+  if(by<2000) return -5;
+  if(by<2010) return 0;
+  return 5;
+}
+function calc(r, year, life, rep){
+  const by = r[C.by];
+  const endY = by + life + eraAdj(by);
+  const age = year - by;
+  let stage;
+  if(year >= endY) stage='end';
+  else if(year >= endY-10) stage='decide';
+  else if(age >= rep) stage='repair';
+  else stage='normal';
+  const high = hard(r);
+  // 건물 기준만: 노후 단계 × 재건축 난이도 (입지·가격·상권은 판정에 넣지 않음)
+  let risk = 'ok';
+  if(stage==='end' && high) risk='risk';
+  else if(stage==='decide' && high) risk='watch';
+  else if(stage==='end' || stage==='decide') risk='weak';
+  if(r[C.rd] > 0 && risk !== 'ok') risk='redev';      // 이미 정비구역이면 '다시 짓는 길에 있음'으로 따로 표시
+  return {endY, stage, risk};
+}
+
+const markers = rows.map((r,i)=>{
+  const m = L.circleMarker([r[C.lat], r[C.lon]], {renderer, radius:3, weight:0, fillOpacity:0.75});
+  m._i = i;
+  m.on('click', ()=>m.bindPopup(popup(r)).openPopup());
+  return m;
+});
+const layer = L.layerGroup().addTo(map);
+// ── 단지를 면(대지 경계)으로: 지도를 확대(줌 15 이상)하면 점 대신 필지 모양으로 그립니다 ──
+const POLY_ZOOM = 12, polys = {};   // 줌 12 이상: 단지 대지 모양 / 그 아래: 세대수 크기의 원
+function polyOf(i){
+  if(!window.POLY || !POLY[i]) return null;
+  if(!polys[i]){
+    const r = rows[i], f = POLY[i], pts = [];
+    for(let k=0;k<f.length;k+=2) pts.push([r[C.lat]+f[k]/1e5, r[C.lon]+f[k+1]/1e5]);
+    const pg = L.polygon(pts, {renderer, weight:1.5});
+    pg.on('click', ()=>pg.bindPopup(popup(r)).openPopup());
+    pg.bindTooltip(r[C.name]);
+    polys[i] = pg;
+  }
+  return polys[i];
+}
+$('polyNote').textContent = window.POLY ? `단지를 대지 모양으로 칠합니다(경계를 아직 못 받은 단지와 아주 먼 화면은 작은 점) · 경계 ${POLY.filter(x=>x).length.toLocaleString()}곳` : '단지 경계 데이터를 받는 중입니다.';
+
+// ── 상권 영역(면) — 보내주신 화면과 같은 구간 ──
+const ZC = [
+  {max:10,  c:'#e1bee7', t:'5~10개'},
+  {max:50,  c:'#ce93d8', t:'11~50개'},
+  {max:300, c:'#ab47bc', t:'51~300개'},
+  {max:1000,c:'#8e24aa', t:'301~1000개'},
+  {max:2000,c:'#6a1b9a', t:'1001~2000개'},
+  {max:1e9, c:'#38006b', t:'2000개 초과'},
+];
+const zoneLayer = L.layerGroup(), zoneLabels = L.layerGroup();
+if(window.ZONE){
+  map.createPane('zones'); map.getPane('zones').style.zIndex = 350;
+  ZONE.forEach(([nm, sg, n, area, pts])=>{
+    if(n < 0) return;
+    const z = ZC.find(f=>n<=f.max);
+    const pg = L.polygon(pts, {pane:'zones', color:z.c, weight:2, dashArray:'6 5', fillColor:z.c, fillOpacity:0.22});
+    pg.bindTooltip(`<b>${nm}</b><br>${sg} · 상가 ${n.toLocaleString()}개`);
+    zoneLayer.addLayer(pg);
+    zoneLabels.addLayer(L.marker(pg.getBounds().getCenter(), {pane:'zones', interactive:false,
+      icon:L.divIcon({className:'', html:`<span style="background:#333;color:#fff;font-size:11px;padding:1px 4px;border-radius:3px;white-space:nowrap">${n.toLocaleString()}개</span>`})}));
+  });
+  $('zoneLegend').innerHTML = `상권 ${zoneLayer.getLayers().length.toLocaleString()}곳 · ` + ZC.map(f=>`<span class="dot" style="background:${f.c}"></span>${f.t}`).join(' ');
+} else {
+  $('zoneLegend').textContent = '상권 영역 데이터를 아직 받는 중입니다.';
+}
+function zoneShow(){
+  const on = $('zoneOn').checked && window.ZONE;
+  on ? zoneLayer.addTo(map) : zoneLayer.remove();
+  (on && map.getZoom() >= 13) ? zoneLabels.addTo(map) : zoneLabels.remove();
+}
+map.on('zoomend', zoneShow);
+
+function popup(r){
+  const year=+$('year').value, life=+$('life').value, rep=+$('rep').value;
+  const x = calc(r, year, life, rep);
+  return `<div class="pop"><b>${r[C.name]}</b><br>
+  <span class="k">${r[C.region]} ${r[C.dong]}</span><br>
+  준공 <b>${r[C.by]}</b>년 (현재 ${2026-r[C.by]}년차) · 최고층 <b>${r[C.maxF]}</b>층<br>
+  용적률 <b>${r[C.far]>0? r[C.far]+'%' : r[C.far]===0? '대장에 없음':'아직 안 받음'}</b> → 재건축 ${hard(r)?'<b style="color:#b71c1c">어려움</b>':'여유 있음'}<br>
+  대규모 수선 시작 ≈ <b>${r[C.by]+rep}</b>년<br>
+  기능 한계 예상 ≈ <b>${x.endY}</b>년<br>
+  정비구역 <b>${r[C.rd]===1?'<span style="color:#1e88e5">정비구역 지정됨</span>':r[C.rd]===2?'<span style="color:#1e88e5">재정비촉진지구 안</span>':r[C.rd]===0?'해당 없음':'아직 안 받음'}</b>${r[C.use]?' · '+r[C.use]:''}<br>
+  주변 상권(500m) <b>${r[C.shop]>=0? r[C.shop].toLocaleString()+'개':'아직 모름'}</b><br>
+  세대수 <b>${r[C.hh]? r[C.hh].toLocaleString()+'세대':'모름'}</b> · 연 회전율 <b>${turn(r)>=0? turn(r).toFixed(1)+'%':'계산 못 함'}</b><br>
+  최근 3년 평당가 ${r[C.ppy]? r[C.ppy].toLocaleString()+'만원 (지역의 '+r[C.rel]+'%)':'거래 부족'} · 거래 ${r[C.vol]}건<br>
+  ${year}년 단계: <b style="color:${S[x.stage].c}">${S[x.stage].t}</b><br>
+  위험 판정: <b style="color:${R[x.risk].c}">${R[x.risk].t}</b></div>`;
+}
+
+function legend(mode, counts){
+  if(mode==='turn'){ return TU.map((f,j)=>`<div class="row"><span><span class="dot" style="background:${f.c}"></span>${f.t}</span><span class="cnt">${(counts[j]||0).toLocaleString()}</span></div>`).join(''); }
+  if(mode==='shop'){ return SH.map((f,j)=>`<div class="row"><span><span class="dot" style="background:${f.c}"></span>${f.t}</span><span class="cnt">${(counts[j]||0).toLocaleString()}</span></div>`).join(''); }
+  if(mode==='far'){ return FA.map((f,j)=>`<div class="row"><span><span class="dot" style="background:${f.c}"></span>${f.t}</span><span class="cnt">${(counts[j]||0).toLocaleString()}</span></div>`).join(''); }
+  const src = mode==='risk'?R : mode==='stage'?S : null;
+  let h='';
+  if(src) for(const k in src) h+=`<div class="row"><span><span class="dot" style="background:${src[k].c}"></span>${src[k].t}</span><span class="cnt">${(counts[k]||0).toLocaleString()}</span></div>`;
+  else F.forEach((f,j)=>h+=`<div class="row"><span><span class="dot" style="background:${f.c}"></span>${f.t}</span><span class="cnt">${(counts[j]||0).toLocaleString()}</span></div>`);
+  return h;
+}
+
+function update(){
+  readF();
+  const year=+$('year').value, life=+$('life').value, rep=+$('rep').value, mode=$('mode').value;
+  $('farLabel').textContent = $('farT').value;
+  $('yrLabel').textContent = year; $('lifeLabel').textContent = life; $('repLabel').textContent = rep;
+  const q = $('q').value.trim(), onlyHigh=$('onlyHigh').checked, onlyRisk=$('onlyRisk').checked, onlyRd=$('onlyRd').checked, noRd=$('noRd').checked;
+  const counts = {}, stageCnt = {}, regRisk = {}, regAll = {};
+  layer.clearLayers();
+  const zm = map.getZoom(), usePoly = zm >= POLY_ZOOM, vb = map.getBounds().pad(0.3); let shownN = 0;
+  const draw = [], SEV = {risk:0, watch:1, weak:2, redev:2.5, ok:3, end:0, decide:1, repair:2, normal:3};
+  rows.forEach((r,i)=>{
+    if(q && !(r[C.region]+' '+r[C.dong]).includes(q)) return;
+    if(onlyHigh && !hard(r)) return;
+    if(onlyRd && !(r[C.rd] > 0)) return;
+    if(noRd && r[C.rd] > 0) return;
+    if(!passF(r)) return;
+    const x = calc(r, year, life, rep);
+    stageCnt[x.stage]=(stageCnt[x.stage]||0)+1;
+    regAll[r[C.region]]=(regAll[r[C.region]]||0)+1;
+    if(x.risk==='risk') regRisk[r[C.region]]=(regRisk[r[C.region]]||0)+1;
+    let key, color;
+    if(mode==='risk'){ key=x.risk; color=R[key].c; }
+    else if(mode==='stage'){ key=x.stage; color=S[key].c; }
+    else if(mode==='turn'){ key=TU.findIndex(f=>turn(r)<=f.max); color=TU[key].c; }
+    else if(mode==='shop'){ key=SH.findIndex(f=>r[C.shop]<=f.max); color=SH[key].c; }
+    else if(mode==='far'){ key=FA.findIndex(f=>farOf(r)<=f.max); color=FA[key].c; }
+    else { key=F.findIndex(f=>r[C.maxF]<=f.max); color=F[key].c; }
+    counts[key]=(counts[key]||0)+1;
+    if(onlyRisk && (x.risk==='ok' || x.risk==='redev')) return;
+    shownN++;
+    if(!vb.contains([r[C.lat], r[C.lon]])) return;      // 화면 근처만 그림
+    const dim = key==='ok' || ((mode==='far'||mode==='turn'||mode==='shop') && key===0);
+    draw.push({i, r, color, dim, sev: dim?9:(SEV[key] ?? 5)});
+    return;
+
+  });
+  // 덜 위험한 것부터 그려서 위험한 단지가 맨 위에 오게 함. 멀리서는 세대수에 비례한 실제 크기의 원, 확대하면 대지 모양.
+  draw.sort((x,y)=> y.sev - x.sev);
+  const mpp = 156543 * Math.cos(map.getCenter().lat*Math.PI/180) / Math.pow(2, zm);
+  for(const d of draw){
+    const pg = usePoly ? polyOf(d.i) : null;
+    if(pg){
+      pg.setStyle({color: zm>=15?'#222':d.color, weight: zm>=15?1.5:2.5, fillColor:d.color, fillOpacity: d.dim?0.55:0.9});
+      layer.addLayer(pg); continue;
+    }
+    const m = markers[d.i];
+    m.setRadius(zm>=14?5:zm>=12?4:zm>=10?3:2);      // 경계 없는 단지는 작은 점
+    m.setStyle({stroke:false, fillColor:d.color, fillOpacity: d.dim?0.35:0.85});
+    layer.addLayer(m);
+  }
+  $('legend').innerHTML = legend(mode, counts);
+  $('shown').textContent = shownN.toLocaleString()+'곳 표시';
+  const tot = Object.values(stageCnt).reduce((a,b)=>a+b,0)||1;
+  $('sumTitle').textContent = `${year}년 노후 단계 요약`;
+  $('summary').innerHTML = Object.keys(S).map(k=>`<div class="row"><span><span class="dot" style="background:${S[k].c}"></span>${S[k].t}</span><span class="cnt">${(stageCnt[k]||0).toLocaleString()} (${Math.round((stageCnt[k]||0)/tot*100)}%)</span></div>`).join('');
+  const top = Object.entries(regRisk).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  $('top').innerHTML = top.length? top.map(([k,v])=>`<tr class="click" data-r="${k}"><td>${k}</td><td class="n">${v}곳</td><td class="n" style="color:#999">/ ${regAll[k]}</td></tr>`).join('')
+    : '<tr><td style="color:#999">해당 없음</td></tr>';
+  document.querySelectorAll('#top tr.click').forEach(tr=>tr.onclick=()=>{
+    const pts = rows.filter(r=>r[C.region]===tr.dataset.r).map(r=>[r[C.lat],r[C.lon]]);
+    if(pts.length) map.fitBounds(pts, {padding:[30,30]});
+  });
+}
+let t; const deb=()=>{clearTimeout(t); t=setTimeout(update,60);};
+['year','life','rep','q','farT'].forEach(id=>$(id).addEventListener('input',deb));
+['mode','eraAdj','onlyHigh','onlyRisk','onlyRd','noRd','keepUnknown'].forEach(id=>$(id).addEventListener('change',update));
+$('farCnt').textContent = rows.filter(r=>r[C.far]>0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
+$('rdCnt').textContent = rows.filter(r=>r[C.rd]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳 (정비구역 '+rows.filter(r=>r[C.rd]>0).length.toLocaleString()+'곳)';
+$('shopCnt').textContent = rows.filter(r=>r[C.shop]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
+drawChips();
+let lastPoly = false;
+map.on('moveend', deb);
+$('zoneOn').addEventListener('change', zoneShow); zoneShow();
+update();
+</script>
+</body>
+</html>
