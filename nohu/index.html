@@ -133,6 +133,7 @@
     • <b>거래 회전율</b> = 최근 3년 거래 건수 ÷ 세대수 ÷ 3 (1년에 세대의 몇 %가 팔렸나). 판정에는 넣지 않고 보기·필터로만 씁니다.<br>
     • 상가 수는 소상공인시장진흥공단 상가(상권)정보입니다(판정에는 넣지 않음). 수집 현황: <span id="shopCnt"></span><br>
     • <b>정비구역</b>(파랑) = 단지 대표 지번이 정비구역·재정비촉진지구 안(국토부 토지이용계획). 구역 지정 여부만 알 수 있고 사업 단계(조합·착공)는 모릅니다. 수집 현황: <span id="rdCnt"></span><br>
+    • <b>노후계획도시</b>(청록) = 1기 신도시(분당·일산·평촌·산본·중동) 입주 시기 단지. 특별법으로 용적률을 크게 올려줘서 일반 기준의 위험 판정에서 뺍니다. 다른 노후계획도시(전국 100여 곳 택지지구)는 아직 안 넣었습니다.<br>
     • <b>슬럼화 판정</b>: 재건축 사업성 없음 = (16층 이상 또는 용적률 기준 초과) 또는 (15층 이하지만 평당가가 기준 미만 — 기본은 전국 같은 금액 기준). 기능 한계 도달 + 사업성 없음 = 위험 · 한계 10년 전 + 사업성 없음 = 주의 · 한계 근접이지만 사업성 있음 = 관찰.<br><br>
     <b style="color:#222">한계</b><br>
     • 최고층은 거래된 층 중 가장 높은 층이라 실제보다 낮을 수 있습니다.<br>
@@ -197,6 +198,22 @@ const SH = [
   {max:1e9,  c:'#7b2cbf', t:'2000개 초과'},
 ];
 function farOf(r){ return r[C.far]>0 ? r[C.far] : -1; }
+// ── 노후계획도시 특별법 대상 (1기 신도시) ──
+//   법정동 + 신도시 입주 시기로 고릅니다. 같은 동이라도 신도시 이전에 지은 단지는 빠집니다.
+//   특별법은 용적률을 크게 올려줘서(분당 계획안 350~375%) 일반 기준의 '재건축 어려움'이 그대로 맞지 않습니다.
+const NEWTOWN = [
+  {n:'분당', c:'41135', d:['구미동','금곡동','분당동','서현동','수내동','야탑동','이매동','정자동'], y:[1990,1997]},
+  {n:'일산', c:'41285', d:['마두동','백석동','장항동'], y:[1991,1997]},
+  {n:'일산', c:'41287', d:['주엽동','대화동','일산동'], y:[1991,1997]},
+  {n:'평촌', c:'41173', d:['평촌동','호계동','비산동','관양동'], y:[1991,1996]},
+  {n:'산본', c:'41410', d:['산본동','금정동'], y:[1991,1996]},
+  {n:'중동', c:'41192', d:['중동','상동'], y:[1990,1997]},
+];
+function newTown(r){
+  const c = r[C.key].slice(0,5);
+  const t = NEWTOWN.find(t=>t.c===c && t.d.includes(r[C.dong]) && r[C.by]>=t.y[0] && r[C.by]<=t.y[1]);
+  return t ? t.n : '';
+}
 function lowVal(r){
   if($('bizMode').value==='abs') return r[C.ppy] > 0 && r[C.ppy] < +$('absT').value;
   return r[C.rel] > 0 && r[C.rel] < +$('relT').value;
@@ -207,6 +224,7 @@ const R = {
   watch: {c:'#fb8c00', t:'주의 (수명 10년 전 + 고층이거나 사업성 낮음)'},
   weak:  {c:'#fdd835', t:'관찰 (수명 근접이지만 저층·사업성 있음)'},
   redev: {c:'#1e88e5', t:'정비구역 (재건축·재개발 구역 지정됨)'},
+  newtown:{c:'#00acc1', t:'노후계획도시 특별법 대상 (1기 신도시 · 용적률 상향 가능)'},
   ok:    {c:'#43a047', t:'당분간 괜찮음'},
 };
 
@@ -283,6 +301,7 @@ function calc(r, year, life, rep){
   else if(stage==='decide' && noBiz) risk='watch';
   else if(stage==='end' || stage==='decide') risk='weak';
   if(r[C.rd] > 0 && risk !== 'ok') risk='redev';      // 이미 정비구역이면 '다시 짓는 길에 있음'으로 따로 표시
+  else if(risk !== 'ok' && newTown(r)) risk='newtown';   // 특별법 대상이면 일반 기준 위험에서 뺌
   return {endY, stage, risk};
 }
 
@@ -425,6 +444,7 @@ function popup(r){
   세대수 <b>${r[C.hh]? r[C.hh].toLocaleString()+'세대':'모름'}</b> · 연 회전율 <b>${turn(r)>=0? turn(r).toFixed(1)+'%':'계산 못 함'}</b><br>
   최근 3년 평당가 ${r[C.ppy]? r[C.ppy].toLocaleString()+'만원 (지역의 '+r[C.rel]+'%)':'거래 부족'} · 거래 ${r[C.vol]}건<br>
   ${year}년 단계: <b style="color:${S[x.stage].c}">${S[x.stage].t}</b><br>
+  ${newTown(r)?'<b style="color:#00838f">노후계획도시 특별법 대상 ('+newTown(r)+' 신도시)</b><br>':''}
   위험 판정: <b style="color:${R[x.risk].c}">${R[x.risk].t}</b><br>
   <span id="popUse">${r[C.use]?'용도지역 <b>'+r[C.use]+'</b>':'용도지역 찾는 중…'}</span></div>`;
 }
@@ -456,7 +476,7 @@ function update(){
   const counts = {}, stageCnt = {}, regRisk = {}, regAll = {};
   layer.clearLayers();
   const zm = map.getZoom(), usePoly = zm >= POLY_ZOOM, vb = map.getBounds().pad(0.3); let shownN = 0;
-  const draw = [], SEV = {risk:0, watch:1, weak:2, redev:2.5, ok:3, end:0, decide:1, repair:2, normal:3};
+  const draw = [], SEV = {risk:0, watch:1, weak:2, redev:2.5, newtown:2.6, ok:3, end:0, decide:1, repair:2, normal:3};
   rows.forEach((r,i)=>{
     if(q && !(r[C.region]+' '+r[C.dong]).includes(q)) return;
     if(onlyHigh && !hard(r)) return;
@@ -476,7 +496,7 @@ function update(){
     else { key=F.findIndex(f=>r[C.maxF]<=f.max); color=F[key].c; }
     counts[key]=(counts[key]||0)+1;
     if(HIDE[mode] && HIDE[mode][key]) return;
-    if(onlyRisk && (x.risk==='ok' || x.risk==='redev')) return;
+    if(onlyRisk && (x.risk==='ok' || x.risk==='redev' || x.risk==='newtown')) return;
     shownN++;
     if(!vb.contains([r[C.lat], r[C.lon]])) return;      // 화면 근처만 그림
     const dim = key==='ok' || ((mode==='far'||mode==='turn'||mode==='shop') && key===0);
