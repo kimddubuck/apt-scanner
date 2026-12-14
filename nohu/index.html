@@ -63,11 +63,13 @@
     <div class="note" id="polyNote" style="margin-top:6px"></div>
     <label style="margin-top:8px"><input type="checkbox" id="useOn"> 용도지역 표시 (주거·상업·공업·녹지)</label>
     <div class="note" id="useNote" style="display:none">
-      <span class="dot" style="background:#ffe95e"></span>주거 (1종은 저층 위주, 2·3종은 아파트 가능)
-      <span class="dot" style="background:#f58aa0"></span>상업 (주상복합 가능)
-      <span class="dot" style="background:#b79ad6"></span>공업 (준공업만 아파트 가능)
-      <span class="dot" style="background:#9fd68a"></span>녹지 (아파트 불가)<br>
-      지도를 확대해 땅을 누르면 정확한 용도지역 이름이 나옵니다. 출처: 국토부 VWorld.
+      <span class="dot" style="background:#cdb48e"></span>주거 2·3종·준주거 (아파트 가능)
+      <span class="dot" style="background:#e6dcc8;border:1px solid #bbb"></span>주거 1종·전용 (저층 위주)
+      <span class="dot" style="background:#b0bec5"></span>상업 (주상복합 가능)
+      <span class="dot" style="background:#7fc8c8"></span>공업 (준공업만 가능)
+      <span class="dot" style="background:#4a4a4a"></span>녹지·비도시 (아파트 불가)<br>
+      <span id="useZoom" style="display:none;color:#c62828">지도를 동네 수준으로 확대하면 보입니다.<br></span>
+      땅을 누르면 정확한 용도지역 이름이 나옵니다. 출처: 국토부 VWorld.
     </div>
     <label style="margin-top:8px"><input type="checkbox" id="zoneOn" checked> 상권 영역 표시 (보라 점선 = 상권, 진할수록 상가 많음)</label>
     <div id="zoneLegend" class="note"></div>
@@ -300,10 +302,42 @@ const ZC = [
 // ── 용도지역(국토부 VWorld WMS) — 아파트를 새로 지을 수 있는 땅인지 보는 용도 ──
 const VKEY = 'D5FA780D-E92F-3BB0-BBA2-7DD5F5FBECF7';
 map.createPane('use'); map.getPane('use').style.zIndex = 300; map.getPane('use').style.pointerEvents = 'none';
-const useLayer = L.tileLayer.wms('https://api.vworld.kr/req/wms', {
-  pane:'use', layers:'lt_c_uq111', styles:'lt_c_uq111', format:'image/png', transparent:true, version:'1.3.0',
-  key:VKEY, domain:'아파트매치.com', opacity:0.55, maxZoom:19, tileSize:512, zoomOffset:-1 });
-function useShow(){ const on=$('useOn').checked; on ? useLayer.addTo(map) : useLayer.remove(); $('useNote').style.display = on?'':'none'; }
+// 그림(WMS)은 색을 못 바꿔서, 경계 데이터를 받아 직접 칠합니다. 화면을 0.04도 칸으로 나눠 받은 칸은 다시 안 받음.
+const useLayer = L.layerGroup(), useRenderer = L.canvas({pane:'use', padding:0.3}), useGot = {}, useSeen = {};
+function useColor(n){
+  if(!n) return null;
+  if(n.includes('녹지') || n.includes('관리지역') || n.includes('농림') || n.includes('보전')) return '#4a4a4a';   // 녹지·비도시: 어두운 회색
+  if(n.includes('공업')) return '#7fc8c8';                                   // 공업: 옅은 청록
+  if(n.includes('상업')) return '#b0bec5';                                   // 상업: 옅은 회청색 (상권 보라와 안 겹치게)
+  if(n.includes('제1종전용') || n.includes('제2종전용') || n.includes('제1종일반')) return '#e6dcc8';  // 저층 주거: 아주 옅은 베이지
+  if(n.includes('주거')) return '#cdb48e';                                   // 아파트 가능 주거: 베이지
+  return null;
+}
+function useLoad(){
+  if(!$('useOn').checked || map.getZoom() < 13){ $('useZoom').style.display = ($('useOn').checked && map.getZoom()<13)?'':'none'; return; }
+  $('useZoom').style.display='none';
+  const b = map.getBounds(), G = 0.04;
+  for(let x=Math.floor(b.getWest()/G); x<=Math.floor(b.getEast()/G); x++)
+  for(let y=Math.floor(b.getSouth()/G); y<=Math.floor(b.getNorth()/G); y++){
+    const k = x+'_'+y; if(useGot[k]) continue; useGot[k] = 1;
+    const cb = '__use_'+k.replace('-','m').replace('-','m');
+    window[cb] = j=>{ delete window[cb];
+      let fs=[]; try{ fs = j.response.result.featureCollection.features; }catch(_){ delete useGot[k]; return; }
+      fs.forEach(f=>{
+        if(useSeen[f.id]) return; useSeen[f.id]=1;
+        const c = useColor(f.properties.uname); if(!c) return;
+        useLayer.addLayer(L.geoJSON(f, {renderer:useRenderer, interactive:false,
+          style:{color:c, weight:0.6, opacity:0.6, fillColor:c, fillOpacity: c==='#4a4a4a'?0.4:0.35}}));
+      });
+    };
+    const sc = document.createElement('script');
+    sc.src = 'https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&format=json&geometry=true&attribute=true&crs=EPSG:4326&size=1000&callback='+cb
+           + '&key='+VKEY+'&domain='+encodeURIComponent('아파트매치.com')+'&geomFilter=BOX('+(x*G)+','+(y*G)+','+((x+1)*G)+','+((y+1)*G)+')';
+    sc.onload = sc.onerror = ()=>sc.remove(); document.head.appendChild(sc);
+  }
+}
+map.on('moveend', useLoad);
+function useShow(){ const on=$('useOn').checked; on ? useLayer.addTo(map) : useLayer.remove(); $('useNote').style.display = on?'':'none'; useLoad(); }
 $('useOn').addEventListener('change', useShow);
 map.on('click', async e=>{                       // 용도지역을 켠 상태에서 빈 땅을 누르면 이름을 알려줌
   if(!$('useOn').checked || map.getZoom() < 12) return;
