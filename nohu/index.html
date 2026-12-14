@@ -61,6 +61,14 @@
     </select>
     <div id="legend" style="margin-top:8px"></div>
     <div class="note" id="polyNote" style="margin-top:6px"></div>
+    <label style="margin-top:8px"><input type="checkbox" id="useOn"> 용도지역 표시 (주거·상업·공업·녹지)</label>
+    <div class="note" id="useNote" style="display:none">
+      <span class="dot" style="background:#ffe95e"></span>주거 (1종은 저층 위주, 2·3종은 아파트 가능)
+      <span class="dot" style="background:#f58aa0"></span>상업 (주상복합 가능)
+      <span class="dot" style="background:#b79ad6"></span>공업 (준공업만 아파트 가능)
+      <span class="dot" style="background:#9fd68a"></span>녹지 (아파트 불가)<br>
+      지도를 확대해 땅을 누르면 정확한 용도지역 이름이 나옵니다. 출처: 국토부 VWorld.
+    </div>
     <label style="margin-top:8px"><input type="checkbox" id="zoneOn" checked> 상권 영역 표시 (보라 점선 = 상권, 진할수록 상가 많음)</label>
     <div id="zoneLegend" class="note"></div>
   </div>
@@ -289,6 +297,25 @@ const ZC = [
   {max:2000,c:'#6a1b9a', t:'1001~2000개'},
   {max:1e9, c:'#38006b', t:'2000개 초과'},
 ];
+// ── 용도지역(국토부 VWorld WMS) — 아파트를 새로 지을 수 있는 땅인지 보는 용도 ──
+const VKEY = 'D5FA780D-E92F-3BB0-BBA2-7DD5F5FBECF7';
+map.createPane('use'); map.getPane('use').style.zIndex = 300; map.getPane('use').style.pointerEvents = 'none';
+const useLayer = L.tileLayer.wms('https://api.vworld.kr/req/wms', {
+  pane:'use', layers:'lt_c_uq111', styles:'lt_c_uq111', format:'image/png', transparent:true, version:'1.3.0',
+  key:VKEY, domain:'아파트매치.com', opacity:0.55, maxZoom:19, tileSize:512, zoomOffset:-1 });
+function useShow(){ const on=$('useOn').checked; on ? useLayer.addTo(map) : useLayer.remove(); $('useNote').style.display = on?'':'none'; }
+$('useOn').addEventListener('change', useShow);
+map.on('click', async e=>{                       // 용도지역을 켠 상태에서 빈 땅을 누르면 이름을 알려줌
+  if(!$('useOn').checked || map.getZoom() < 12) return;
+  window.__vw = j=>{ try{
+    const f = j.response.result.featureCollection.features;
+    L.popup().setLatLng(e.latlng).setContent('<b>'+([...new Set(f.map(x=>x.properties.uname).filter(Boolean))].join(', ')||'용도지역 이름 없음')+'</b>').openOn(map);
+  }catch(_){} };
+  const sc = document.createElement('script');
+  sc.src = 'https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&format=json&geometry=false&size=5&callback=__vw'
+         + '&key='+VKEY+'&domain='+encodeURIComponent('아파트매치.com')+'&geomFilter=POINT('+e.latlng.lng+' '+e.latlng.lat+')';
+  sc.onload = sc.onerror = ()=>sc.remove(); document.head.appendChild(sc);
+});
 const zoneLayer = L.layerGroup(), zoneLabels = L.layerGroup();
 if(window.ZONE){
   map.createPane('zones'); map.getPane('zones').style.zIndex = 350;
