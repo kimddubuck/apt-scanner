@@ -9,6 +9,11 @@
 <style>
   html,body{margin:0;height:100%;font-family:-apple-system,"Malgun Gothic",sans-serif;font-size:13px;color:#222}
   #map{position:absolute;inset:0 0 0 340px}
+  #map3d{position:absolute;inset:0 0 0 340px;display:none;background:#dfe6ea}
+  #btn3d{position:absolute;top:12px;right:12px;z-index:1200;padding:9px 14px;border:0;border-radius:8px;background:#263238;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  #btn3d:hover{background:#37474f}
+  #hint3d{position:absolute;left:352px;bottom:14px;z-index:1200;display:none;background:rgba(255,255,255,.92);padding:6px 10px;border-radius:6px;font-size:12px;color:#333;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  .maplibregl-popup-content{font-size:13px;line-height:1.5}
   #side{position:absolute;left:0;top:0;bottom:0;width:340px;overflow-y:auto;background:#fafafa;border-right:1px solid #ddd;padding:14px 16px;box-sizing:border-box}
   h1{font-size:16px;margin:0 0 4px}
   .sub{color:#777;font-size:12px;margin-bottom:12px}
@@ -34,7 +39,7 @@
   .btn{border:1px solid #ccc;background:#fff;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
   .gray{filter:saturate(.7) brightness(1.03)}
   .pop b{font-size:14px} .pop .k{color:#888}
-  @media(max-width:700px){#side{width:100%;height:45%;bottom:auto}#map{inset:45% 0 0 0}}
+  @media(max-width:700px){#side{width:100%;height:45%;bottom:auto}#map,#map3d{inset:45% 0 0 0}#hint3d{left:8px;bottom:8px}}
 </style>
 </head>
 <body>
@@ -61,6 +66,10 @@
     </select>
     <div id="legend" style="margin-top:8px"></div>
     <div class="note" id="polyNote" style="margin-top:6px"></div>
+    <label style="margin-top:8px"><input type="checkbox" id="flOn"> 해안 침수 예상 구역 표시 (폭풍해일)</label>
+    <div class="note" id="flNote" style="display:none">파랑 = 100년에 한 번 오는 폭풍해일·고조 때 잠기는 범위. 진할수록 깊이 잠깁니다
+      (<span class="dot" style="background:#90caf9"></span>0.5m 이하 <span class="dot" style="background:#42a5f5"></span>~1m <span class="dot" style="background:#1565c0"></span>~2m <span class="dot" style="background:#0d2f6e"></span>2m 초과).
+      해수면이 오를수록 같은 해일에도 더 넓게 잠깁니다. 출처: 해양수산부 국립해양조사원. <span id="flCnt"></span></div>
     <label style="margin-top:8px"><input type="checkbox" id="tzOn"> 노후 택지지구 표시 (특별법 대상 후보)</label>
     <div class="note" id="tzNote" style="display:none">청록 점선 = 20년 넘은 100만㎡ 이상 LH 택지지구(목동·상계·둔산·연수·영통 등). 노후계획도시 특별법을 적용받을 수 있는 곳이지만, 시가 기본계획을 세워야 실제로 적용됩니다. <span id="tzCnt"></span></div>
     <label style="margin-top:8px"><input type="checkbox" id="useOn"> 용도지역 표시 (주거·상업·공업·녹지)</label>
@@ -115,6 +124,7 @@
     <label><input type="checkbox" id="onlyRisk"> 위험 단지만 표시</label>
     <label><input type="checkbox" id="onlyRd"> 정비구역 단지만</label>
     <label><input type="checkbox" id="onlyTz"> 노후 택지지구 단지만</label>
+    <label><input type="checkbox" id="onlyFl"> 침수 예상 구역 안 단지만</label>
     <label><input type="checkbox" id="noRd"> 정비구역 단지 빼기</label>
   </div>
 
@@ -146,6 +156,9 @@
   </div>
 </div>
 <div id="map"></div>
+<div id="map3d"></div>
+<button id="btn3d" title="건물을 높이대로 세워서 봅니다">🏙️ 3D로 보기</button>
+<div id="hint3d"></div>
 
 <script src="data.js"></script>
 <script src="상권영역.js" onerror="window.ZONE=null"></script>
@@ -401,6 +414,33 @@ map.on('click', async e=>{                       // 용도지역을 켠 상태�
          + '&key='+VKEY+'&domain='+encodeURIComponent('아파트매치.com')+'&geomFilter=POINT('+e.latlng.lng+' '+e.latlng.lat+')';
   sc.onload = sc.onerror = ()=>sc.remove(); document.head.appendChild(sc);
 });
+// ── 해안 침수 예상 구역 (파랑) — 파일이 커서 체크할 때 처음 한 번만 불러옴 ──
+const flLayer = L.layerGroup(); let flLoaded = 0;
+map.createPane('flood'); map.getPane('flood').style.zIndex = 340; map.getPane('flood').style.pointerEvents = 'none';
+const flRenderer = L.canvas({pane:'flood', padding:0.3});
+function flColor(d){ return d<=0.5?'#90caf9' : d<=1?'#42a5f5' : d<=2?'#1565c0' : '#0d2f6e'; }
+// 침수 구역 한 곳의 테두리 [[위도,경도],...] — 파일에는 첫 점 + 떨어진 정도(×1e5)로 들어 있음
+function flRing(it){ if(!it.r){ const y0=it[1], x0=it[2], f=it[3], r=[[y0,x0]]; for(let k=0;k<f.length;k+=2) r.push([y0+f[k]/1e5, x0+f[k+1]/1e5]); it.r=r; } return it.r; }
+function flDraw(){
+  FLOOD.forEach((it)=>{
+    const d = it[0], pts = flRing(it), c = flColor(d);
+    flLayer.addLayer(L.polygon(pts, {renderer:flRenderer, interactive:false, stroke:false, fillColor:c, fillOpacity:0.6}));
+  });
+  $('flCnt').textContent = `구역 ${FLOOD.length.toLocaleString()}곳 · 구역 안 단지 ${rows.filter(r=>r[C.fl]>0).length.toLocaleString()}곳`;
+}
+function flShow(){
+  const on = $('flOn').checked; $('flNote').style.display = on?'':'none';
+  if(on && !flLoaded){
+    flLoaded = 1; $('flCnt').textContent = '불러오는 중…';
+    const sc = document.createElement('script'); sc.src = '침수.js';
+    sc.onload = ()=>{ flLoaded = 2; flDraw(); if($('flOn').checked) flLayer.addTo(map); if(m3Ready){ m3T0 = 0; draw3d(); } };
+    sc.onerror = ()=>{ $('flCnt').textContent = '침수 구역 데이터를 불러오지 못했습니다.'; };
+    document.head.appendChild(sc); return;
+  }
+  on && flLoaded===2 ? flLayer.addTo(map) : flLayer.remove();
+  if(m3Ready){ m3T0 = 0; draw3d(); }
+}
+$('flOn').addEventListener('change', flShow);
 // ── 노후 택지지구 경계 (청록 점선) ──
 const tzLayer = L.layerGroup(), tzLabels = L.layerGroup();
 if(window.TZ){
@@ -474,6 +514,7 @@ function popup(r){
   세대수 <b>${r[C.hh]? r[C.hh].toLocaleString()+'세대':'모름'}</b> · 연 회전율 <b>${turn(r)>=0? turn(r).toFixed(1)+'%':'계산 못 함'}</b><br>
   최근 3년 평당가 ${r[C.ppy]? r[C.ppy].toLocaleString()+'만원 (지역의 '+r[C.rel]+'%)':'거래 부족'} · 거래 ${r[C.vol]}건<br>
   ${year}년 단계: <b style="color:${S[x.stage].c}">${S[x.stage].t}</b><br>
+  ${r[C.fl]>0?'<span style="color:#1565c0">해안 침수 예상: <b>최대 '+r[C.fl]+'m</b> (100년 빈도 폭풍해일)</span><br>':''}
   ${r[C.tz]?'<span style="color:#00838f">노후 택지지구: <b>'+r[C.tz]+'</b> (특별법 대상 후보)</span><br>':''}
   ${newTown(r)?'<b style="color:#00838f">노후계획도시 특별법 대상 ('+newTown(r)+')</b><br>':''}
   위험 판정: <b style="color:${R[x.risk].c}">${R[x.risk].t}</b><br>
@@ -503,16 +544,18 @@ function update(){
   $('farLabel').textContent = $('farT').value; $('relLabel').textContent = $('relT').value; $('absLabel').textContent = (+$('absT').value).toLocaleString();
   const abs = $('bizMode').value==='abs'; $('absBox').style.display = abs?'':'none'; $('relBox').style.display = abs?'none':'';
   $('yrLabel').textContent = year; $('lifeLabel').textContent = life; $('repLabel').textContent = rep;
-  const q = $('q').value.trim(), onlyHigh=$('onlyHigh').checked, onlyRisk=$('onlyRisk').checked, onlyRd=$('onlyRd').checked, onlyTz=$('onlyTz').checked, noRd=$('noRd').checked;
+  const q = $('q').value.trim(), onlyHigh=$('onlyHigh').checked, onlyRisk=$('onlyRisk').checked, onlyRd=$('onlyRd').checked, onlyTz=$('onlyTz').checked, onlyFl=$('onlyFl').checked, noRd=$('noRd').checked;
   const counts = {}, stageCnt = {}, regRisk = {}, regAll = {};
   layer.clearLayers();
   const zm = map.getZoom(), usePoly = zm >= POLY_ZOOM, vb = map.getBounds().pad(0.3); let shownN = 0;
+  const shown3 = [];
   const draw = [], SEV = {risk:0, watch:1, weak:2, redev:2.5, newtown:2.6, ok:3, end:0, decide:1, repair:2, normal:3};
   rows.forEach((r,i)=>{
     if(q && !(r[C.region]+' '+r[C.dong]).includes(q)) return;
     if(onlyHigh && !hard(r)) return;
     if(onlyRd && !(r[C.rd] > 0)) return;
     if(onlyTz && !r[C.tz]) return;
+    if(onlyFl && !(r[C.fl] > 0)) return;
     if(noRd && r[C.rd] > 0) return;
     if(!passF(r)) return;
     const x = calc(r, year, life, rep);
@@ -530,6 +573,7 @@ function update(){
     if(HIDE[mode] && HIDE[mode][key]) return;
     if(onlyRisk && (x.risk==='ok' || x.risk==='redev' || x.risk==='newtown')) return;
     shownN++;
+    shown3.push({i, r, color, old: x.risk==='risk'?2 : (x.risk==='watch'||x.risk==='weak')?1 : 0});      // 3D 보기용(화면 밖 포함)
     if(!vb.contains([r[C.lat], r[C.lon]])) return;      // 화면 근처만 그림
     const dim = key==='ok' || ((mode==='far'||mode==='turn'||mode==='shop') && key===0);
     draw.push({i, r, color, dim, sev: dim?9:(SEV[key] ?? 5)});
@@ -550,6 +594,7 @@ function update(){
     m.setStyle({stroke:false, fillColor:d.color, fillOpacity: d.dim?0.35:0.85});
     layer.addLayer(m);
   }
+  window.__shown3 = shown3; if(m3Ready && $('map3d').style.display==='block') draw3d();
   $('legend').innerHTML = legend(mode, counts);
   $('shown').textContent = shownN.toLocaleString()+'곳 표시';
   const tot = Object.values(stageCnt).reduce((a,b)=>a+b,0)||1;
@@ -563,9 +608,129 @@ function update(){
     if(pts.length) map.fitBounds(pts, {padding:[30,30]});
   });
 }
+
+// ══ 3D 보기 (MapLibre) — 건물은 최고층 높이로 세우고, 낡은 단지는 낡은 질감, 침수 구역은 물로 채웁니다 ══
+let m3 = null, m3Ready = false, m3Pop = null, m3Anim = 0, m3T0 = 0;
+const VW_TILE = 'https://api.vworld.kr/req/wmts/1.0.0/D5FA780D-E92F-3BB0-BBA2-7DD5F5FBECF7/Base/{z}/{y}/{x}.png';
+function loadOnce(tag, attrs){ return new Promise((ok, no)=>{ const e=document.createElement(tag); Object.assign(e, attrs); e.onload=ok; e.onerror=no; document.head.appendChild(e); }); }
+// 건물 겉면 그림: old 0 = 깨끗한 창 / 1 = 얼룩 조금 / 2 = 얼룩·금·깨진 창(슬럼화 위험)
+function texId(color, old){ return 't'+color.replace('#','')+'_'+old; }
+function makeTex(color, old){
+  const n=64, cv=document.createElement('canvas'); cv.width=cv.height=n; const g=cv.getContext('2d');
+  let sd = 7 + old*13 + parseInt(color.slice(1),16)%97; const rnd=()=>{ sd=(sd*1103515245+12345)&0x7fffffff; return sd/0x7fffffff; };
+  g.fillStyle=color; g.fillRect(0,0,n,n);
+  if(old===2){ g.fillStyle='rgba(70,50,30,.38)'; g.fillRect(0,0,n,n); }
+  if(old===1){ g.fillStyle='rgba(70,50,30,.14)'; g.fillRect(0,0,n,n); }
+  g.fillStyle='rgba(0,0,0,.18)'; for(let y=0;y<n;y+=16) g.fillRect(0,y,n,1);            // 층 구분선
+  for(let y=0;y<4;y++) for(let x=0;x<4;x++){
+    const wx=x*16+3, wy=y*16+4, k=rnd();
+    if(old===2){
+      g.fillStyle = k<.25?'#6d4c33' : k<.5?'#0d0d0d' : '#2b2f33'; g.fillRect(wx,wy,10,9);                    // 판자로 막힘 / 깨져서 검음 / 어두운 창
+      if(k>=.25 && k<.5){ g.strokeStyle='rgba(255,255,255,.35)'; g.lineWidth=1; g.beginPath(); g.moveTo(wx+1,wy+8); g.lineTo(wx+5,wy+3); g.lineTo(wx+9,wy+7); g.stroke(); }
+      g.fillStyle='rgba(40,22,8,.55)'; g.fillRect(wx+1+Math.floor(rnd()*6), wy+9, 2, 4+Math.floor(rnd()*6));   // 창 아래 녹물 자국
+    } else if(old===1){
+      g.fillStyle = k<.3?'#39424a':'#7f97a8'; g.fillRect(wx,wy,10,9);
+      if(k<.4){ g.fillStyle='rgba(40,22,8,.3)'; g.fillRect(wx+2+Math.floor(rnd()*5), wy+9, 1, 3+Math.floor(rnd()*4)); }
+    } else {
+      g.fillStyle = k<.2?'#fff3c4':'#d6ecff'; g.fillRect(wx,wy,10,9);
+      g.fillStyle='rgba(255,255,255,.5)'; g.fillRect(wx,wy,10,2);
+    }
+    g.strokeStyle='rgba(0,0,0,.25)'; g.lineWidth=1; g.strokeRect(wx+.5,wy+.5,9,8);
+  }
+  if(old===2){
+    g.strokeStyle='rgba(20,10,5,.6)'; g.lineWidth=1;                                        // 금
+    for(let k=0;k<3;k++){ let x=rnd()*n, y=rnd()*n; g.beginPath(); g.moveTo(x,y); for(let j=0;j<5;j++){ x+=rnd()*10-5; y+=4+rnd()*6; g.lineTo(x,y);} g.stroke(); }
+    for(let k=0;k<7;k++){ g.fillStyle=`rgba(${30+rnd()*40|0},${25+rnd()*25|0},15,${.15+rnd()*.25})`; g.beginPath(); g.ellipse(rnd()*n, rnd()*n, 3+rnd()*8, 2+rnd()*5, rnd()*3, 0, 7); g.fill(); }
+  }
+  return g.getImageData(0,0,n,n);
+}
+function waterTex(){
+  const n=64, cv=document.createElement('canvas'); cv.width=cv.height=n; const g=cv.getContext('2d');
+  g.fillStyle='#1f78c8'; g.fillRect(0,0,n,n);
+  for(let y=4;y<n;y+=8){ g.strokeStyle = (y/8)%2?'rgba(255,255,255,.35)':'rgba(10,50,110,.35)'; g.lineWidth=1.5; g.beginPath();
+    for(let x=0;x<=n;x+=2){ const yy=y+Math.sin((x/n)*Math.PI*4+(y/8))*2; x?g.lineTo(x,yy):g.moveTo(x,yy);} g.stroke(); }
+  return g.getImageData(0,0,n,n);
+}
+// 옥상 색: 단지 색을 조금 어둡게. 낡은 단지는 때 탄 갈회색을 섞음
+function roofColor(c, old){ const n=parseInt(c.slice(1),16), mix=old===2?[70,58,48,.55]:old===1?[90,85,80,.3]:[60,70,80,.18];
+  const ch=k=>Math.round(((n>>k)&255)*(1-mix[3]) + mix[k===16?0:k===8?1:2]*mix[3]); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; }
+function sq(lat, lon, m){ const dy=m/110540, dx=m/(111320*Math.cos(lat*Math.PI/180)); return [[lon-dx,lat-dy],[lon+dx,lat-dy],[lon+dx,lat+dy],[lon-dx,lat+dy],[lon-dx,lat-dy]]; }
+function draw3d(){
+  if(!m3Ready) return;
+  const z = m3.getZoom(), b = m3.getBounds(), far = z < 10.5;
+  $('hint3d').textContent = far ? '지도를 더 확대하면 건물이 3D로 세워집니다.' : '마우스 오른쪽 버튼(또는 Ctrl)을 누른 채 끌면 돌리고 기울일 수 있어요 · 건물을 누르면 정보가 나옵니다';
+  const pad = 0.02, s0=b.getSouth()-pad, n0=b.getNorth()+pad, w0=b.getWest()-pad, e0=b.getEast()+pad, feats=[];
+  if(!far) for(const d of (window.__shown3||[])){
+    const r=d.r, la=r[C.lat], lo=r[C.lon];
+    if(la<s0||la>n0||lo<w0||lo>e0) continue;
+    const f = window.POLY && POLY[d.i]; let ring;
+    if(f){ ring=[]; for(let k=0;k<f.length;k+=2) ring.push([lo+f[k+1]/1e5, la+f[k]/1e5]); ring.push(ring[0]); }
+    else ring = sq(la, lo, 18);
+    const id = texId(d.color, d.old);
+    if(!m3.hasImage(id)) m3.addImage(id, makeTex(d.color, d.old));
+    feats.push({type:'Feature', properties:{i:d.i, c:d.color, rc:roofColor(d.color, d.old), t:id, h:(r[C.maxF]||5)*2.9, old:d.old}, geometry:{type:'Polygon', coordinates:[ring]}});
+    if(feats.length >= 6000) break;
+  }
+  m3.getSource('apt').setData({type:'FeatureCollection', features:feats});
+  const wf=[];
+  if($('flOn').checked && window.FLOOD && z >= 9){
+    if(!FLOOD.__bb) FLOOD.__bb = FLOOD.map(it=>{ let a=90,c=-90,w=180,e=-180; for(const p of flRing(it)){ if(p[0]<a)a=p[0]; if(p[0]>c)c=p[0]; if(p[1]<w)w=p[1]; if(p[1]>e)e=p[1]; } return [a,c,w,e]; });
+    FLOOD.forEach((it,i)=>{ const q=FLOOD.__bb[i]; if(q[1]<s0||q[0]>n0||q[3]<w0||q[2]>e0) return;
+      const ring = flRing(it).map(p=>[p[1], p[0]]); ring.push(ring[0]);
+      wf.push({type:'Feature', properties:{d:it[0]}, geometry:{type:'Polygon', coordinates:[ring]}}); });
+  }
+  m3.getSource('water').setData({type:'FeatureCollection', features:wf});
+}
+function waterTick(ts){
+  if(!m3Ready || $('map3d').style.display==='none') return;
+  if(!m3T0) m3T0 = ts;
+  const t=(ts-m3T0)/1000, rise=Math.min(1, t/4), bob=1+Math.sin(t*1.6)*0.04;      // 4초 동안 차오르고, 그 뒤 살짝 출렁임
+  m3.setPaintProperty('water', 'fill-extrusion-height', ['*', ['get','d'], rise*bob]);
+  m3Anim = requestAnimationFrame(waterTick);
+}
+async function open3d(){
+  $('btn3d').textContent = '불러오는 중…';
+  try{
+    if(!window.maplibregl){
+      await Promise.all([loadOnce('link', {rel:'stylesheet', href:'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'}),
+                         loadOnce('script', {src:'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'})]);
+    }
+  }catch(e){ $('btn3d').textContent='🏙️ 3D로 보기'; alert('3D 지도를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'); return; }
+  const c = map.getCenter(), z = Math.max(map.getZoom()-1, 5);
+  $('map').style.visibility='hidden'; $('map3d').style.display='block'; $('hint3d').style.display='block'; $('btn3d').textContent='🗺️ 평면 지도로';
+  if(!m3){
+    m3 = new maplibregl.Map({container:'map3d', center:[c.lng,c.lat], zoom:z, pitch:58, bearing:-18, maxPitch:75, attributionControl:false,
+      style:{version:8, sources:{vw:{type:'raster', tiles:[VW_TILE], tileSize:256, maxzoom:19, attribution:'© VWorld 국토교통부'}},
+             layers:[{id:'bg', type:'background', paint:{'background-color':'#dfe6ea'}}, {id:'vw', type:'raster', source:'vw'}]}});
+    m3.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-left');
+    m3.addControl(new maplibregl.AttributionControl({compact:true}));
+    m3.once('style.load', ()=>{      // 'load'는 바탕지도 조각을 다 받을 때까지 기다려서 느림
+      m3.addImage('wtr', waterTex());
+      m3.addSource('water', {type:'geojson', data:{type:'FeatureCollection', features:[]}});
+      m3.addSource('apt', {type:'geojson', data:{type:'FeatureCollection', features:[]}});
+      m3.addLayer({id:'water', type:'fill-extrusion', source:'water', paint:{'fill-extrusion-pattern':'wtr', 'fill-extrusion-height':0, 'fill-extrusion-base':0, 'fill-extrusion-opacity':0.72}});
+      m3.addLayer({id:'apt', type:'fill-extrusion', source:'apt', paint:{'fill-extrusion-pattern':['get','t'], 'fill-extrusion-height':['get','h'], 'fill-extrusion-base':0, 'fill-extrusion-opacity':0.96, 'fill-extrusion-vertical-gradient':true}});
+      m3.addLayer({id:'roof', type:'fill-extrusion', source:'apt', paint:{'fill-extrusion-color':['get','rc'], 'fill-extrusion-base':['get','h'], 'fill-extrusion-height':['+',['get','h'],0.5], 'fill-extrusion-opacity':0.96, 'fill-extrusion-vertical-gradient':false}});
+      m3.setLight({anchor:'viewport', position:[1.3, 200, 35], intensity:0.45});
+      m3.on('click', 'apt', e=>{ const r = rows[e.features[0].properties.i]; if(m3Pop) m3Pop.remove();
+        m3Pop = new maplibregl.Popup({maxWidth:'300px'}).setLngLat(e.lngLat).setHTML(popup(r)).addTo(m3); });
+      m3.on('mouseenter', 'apt', ()=>m3.getCanvas().style.cursor='pointer'); m3.on('mouseleave', 'apt', ()=>m3.getCanvas().style.cursor='');
+      m3.on('moveend', draw3d);
+      m3Ready = true; draw3d(); m3T0 = 0; m3Anim = requestAnimationFrame(waterTick);
+    });
+  } else { m3.resize(); m3.jumpTo({center:[c.lng,c.lat], zoom:z}); draw3d(); m3T0 = 0; cancelAnimationFrame(m3Anim); m3Anim = requestAnimationFrame(waterTick); }
+}
+function close3d(){
+  cancelAnimationFrame(m3Anim);
+  if(m3){ const c = m3.getCenter(); map.setView([c.lat, c.lng], Math.min(19, Math.round(m3.getZoom()+1)), {animate:false}); }
+  $('map3d').style.display='none'; $('hint3d').style.display='none'; $('map').style.visibility=''; $('btn3d').textContent='🏙️ 3D로 보기';
+  map.invalidateSize(); update();
+}
+$('btn3d').addEventListener('click', ()=> $('map3d').style.display==='block' ? close3d() : open3d());
+
 let t; const deb=()=>{clearTimeout(t); t=setTimeout(update,60);};
 ['year','life','rep','q','farT','relT','absT'].forEach(id=>$(id).addEventListener('input',deb));
-['mode','bizMode','eraAdj','onlyHigh','onlyRisk','onlyRd','noRd','onlyTz','keepUnknown'].forEach(id=>$(id).addEventListener('change',update));
+['mode','bizMode','eraAdj','onlyHigh','onlyRisk','onlyRd','noRd','onlyTz','onlyFl','keepUnknown'].forEach(id=>$(id).addEventListener('change',update));
 $('farCnt').textContent = rows.filter(r=>r[C.far]>0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
 $('rdCnt').textContent = rows.filter(r=>r[C.rd]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳 (정비구역 '+rows.filter(r=>r[C.rd]>0).length.toLocaleString()+'곳)';
 $('shopCnt').textContent = rows.filter(r=>r[C.shop]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
