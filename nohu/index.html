@@ -65,8 +65,8 @@
     <div class="note" id="useNote" style="display:none">
       <span class="dot" style="background:#cdb48e"></span>주거 2·3종·준주거 (아파트 가능)
       <span class="dot" style="background:#e6dcc8;border:1px solid #bbb"></span>주거 1종·전용 (저층 위주)
-      <span class="dot" style="background:#b0bec5"></span>상업 (주상복합 가능)
-      <span class="dot" style="background:#7fc8c8"></span>공업 (준공업만 가능)
+      <span class="dot" style="background:#a7d0f0"></span>상업 (주상복합 가능)
+      <span class="dot" style="background:#3f8f8a"></span>공업 (준공업만 가능)
       <span class="dot" style="background:#4a4a4a"></span>녹지·비도시 (아파트 불가)<br>
       <span id="useZoom" style="display:none;color:#c62828">지도를 동네 수준으로 확대하면 보입니다.<br></span>
       땅을 누르면 정확한 용도지역 이름이 나옵니다. 출처: 국토부 VWorld.
@@ -77,13 +77,16 @@
 
   <div class="box">
     <b class="t">가정 (직접 바꿔보세요)</b>
-    <label>기본 수명: <b id="lifeLabel">60</b>년
-      <input type="range" id="life" min="40" max="80" step="5" value="60"></label>
+    <label>기본 수명: <b id="lifeLabel">40</b>년
+      <input type="range" id="life" min="40" max="80" step="5" value="40"></label>
     <label><input type="checkbox" id="eraAdj" checked> 설계 시기 보정 적용</label>
     <div class="note">1989년 이전 −10년 · 1990년대 −5년(대량 공급기, 해사 사용 논란) · 2000년대 0 · 2010년 이후 +5년(고강도 콘크리트·내진 강화)</div>
     <label style="margin-top:6px">재건축 어려움 기준 용적률: <b id="farLabel">250</b>% 초과
       <input type="range" id="farT" min="150" max="350" step="10" value="250"></label>
     <div class="note">용적률을 아직 모르는 단지는 16층 이상이면 어려움으로 봅니다(15층까지는 재건축 가능으로 봄).</div>
+    <label style="margin-top:6px">사업성 부족 기준: 지역 평당가의 <b id="relLabel">85</b>% 미만
+      <input type="range" id="relT" min="50" max="100" step="5" value="85"></label>
+    <div class="note">15층 이하라도 최근 3년 평당가가 같은 시군구 중간값보다 이만큼 낮으면(주요 입지 아님) 일반분양으로 공사비를 못 대서 재건축이 어렵다고 봅니다.</div>
     <label style="margin-top:6px">대규모 수선 시작: 준공 후 <b id="repLabel">30</b>년
       <input type="range" id="rep" min="20" max="40" step="5" value="30"></label>
   </div>
@@ -121,7 +124,7 @@
     • <b>거래 회전율</b> = 최근 3년 거래 건수 ÷ 세대수 ÷ 3 (1년에 세대의 몇 %가 팔렸나). 판정에는 넣지 않고 보기·필터로만 씁니다.<br>
     • 상가 수는 소상공인시장진흥공단 상가(상권)정보입니다(판정에는 넣지 않음). 수집 현황: <span id="shopCnt"></span><br>
     • <b>정비구역</b>(파랑) = 단지 대표 지번이 정비구역·재정비촉진지구 안(국토부 토지이용계획). 구역 지정 여부만 알 수 있고 사업 단계(조합·착공)는 모릅니다. 수집 현황: <span id="rdCnt"></span><br>
-    • <b>슬럼화 판정은 건물만 봅니다</b>: 기능 한계 도달 + 재건축 어려움 = 위험 · 한계 10년 전 + 재건축 어려움 = 주의 · 한계 근접이지만 재건축 여유 = 관찰.<br><br>
+    • <b>슬럼화 판정</b>: 재건축 사업성 없음 = (16층 이상 또는 용적률 기준 초과) 또는 (15층 이하지만 지역 평당가 대비 기준 미만). 기능 한계 도달 + 사업성 없음 = 위험 · 한계 10년 전 + 사업성 없음 = 주의 · 한계 근접이지만 사업성 있음 = 관찰.<br><br>
     <b style="color:#222">한계</b><br>
     • 최고층은 거래된 층 중 가장 높은 층이라 실제보다 낮을 수 있습니다.<br>
     • "250% 넘으면 재건축 불가"는 업계의 대략적인 기준입니다. 1기 신도시 특별법처럼 용적률을 올려주는 제도가 생기면 기준이 달라집니다.<br>
@@ -185,11 +188,12 @@ const SH = [
   {max:1e9,  c:'#7b2cbf', t:'2000개 초과'},
 ];
 function farOf(r){ return r[C.far]>0 ? r[C.far] : -1; }
+function lowVal(r){ return r[C.rel] > 0 && r[C.rel] < +$('relT').value; }   // 거래가 없어 값을 모르면 '낮음'으로 보지 않음
 function hard(r){ const f=farOf(r); return f>0 ? f > +$('farT').value : r[C.maxF] > 15; }
 const R = {
-  risk:  {c:'#b71c1c', t:'슬럼화 위험 (기능 한계 도달 + 재건축 어려움)'},
-  watch: {c:'#fb8c00', t:'주의 (한계 10년 전 + 재건축 어려움)'},
-  weak:  {c:'#fdd835', t:'관찰 (한계 근접이지만 재건축 여유 있음)'},
+  risk:  {c:'#b71c1c', t:'슬럼화 위험 (수명 도달 + 고층이거나 사업성 낮음)'},
+  watch: {c:'#fb8c00', t:'주의 (수명 10년 전 + 고층이거나 사업성 낮음)'},
+  weak:  {c:'#fdd835', t:'관찰 (수명 근접이지만 저층·사업성 있음)'},
   redev: {c:'#1e88e5', t:'정비구역 (재건축·재개발 구역 지정됨)'},
   ok:    {c:'#43a047', t:'당분간 괜찮음'},
 };
@@ -257,11 +261,14 @@ function calc(r, year, life, rep){
   else if(year >= endY-10) stage='decide';
   else if(age >= rep) stage='repair';
   else stage='normal';
-  const high = hard(r);
-  // 건물 기준만: 노후 단계 × 재건축 난이도 (입지·가격·상권은 판정에 넣지 않음)
+  // 재건축이 안 되는 이유 두 가지:
+  //   ① 높게 지어 늘릴 세대가 없음 (16층 이상, 용적률을 알면 기준 초과)
+  //   ② 낮게 지었어도 집값이 낮아 일반분양으로 공사비를 못 댐 (지역 평당가 대비 기준 미만 = 주요 입지 아님)
+  const high = hard(r), cheap = lowVal(r);
+  const noBiz = high || cheap;
   let risk = 'ok';
-  if(stage==='end' && high) risk='risk';
-  else if(stage==='decide' && high) risk='watch';
+  if(stage==='end' && noBiz) risk='risk';
+  else if(stage==='decide' && noBiz) risk='watch';
   else if(stage==='end' || stage==='decide') risk='weak';
   if(r[C.rd] > 0 && risk !== 'ok') risk='redev';      // 이미 정비구역이면 '다시 짓는 길에 있음'으로 따로 표시
   return {endY, stage, risk};
@@ -307,8 +314,8 @@ const useLayer = L.layerGroup(), useRenderer = L.canvas({pane:'use', padding:0.3
 function useColor(n){
   if(!n) return null;
   if(n.includes('녹지') || n.includes('관리지역') || n.includes('농림') || n.includes('보전')) return '#4a4a4a';   // 녹지·비도시: 어두운 회색
-  if(n.includes('공업')) return '#7fc8c8';                                   // 공업: 옅은 청록
-  if(n.includes('상업')) return '#b0bec5';                                   // 상업: 옅은 회청색 (상권 보라와 안 겹치게)
+  if(n.includes('공업')) return '#3f8f8a';                                   // 공업: 짙은 청록
+  if(n.includes('상업')) return '#a7d0f0';                                   // 상업: 옅은 하늘색 (상권 보라·공업 청록과 안 겹치게)
   if(n.includes('제1종전용') || n.includes('제2종전용') || n.includes('제1종일반')) return '#e6dcc8';  // 저층 주거: 아주 옅은 베이지
   if(n.includes('주거')) return '#cdb48e';                                   // 아파트 가능 주거: 베이지
   return null;
@@ -379,7 +386,7 @@ function popup(r){
   return `<div class="pop"><b>${r[C.name]}</b><br>
   <span class="k">${r[C.region]} ${r[C.dong]}</span><br>
   준공 <b>${r[C.by]}</b>년 (현재 ${2026-r[C.by]}년차) · 최고층 <b>${r[C.maxF]}</b>층<br>
-  용적률 <b>${r[C.far]>0? r[C.far]+'%' : r[C.far]===0? '대장에 없음':'아직 안 받음'}</b> → 재건축 ${hard(r)?'<b style="color:#b71c1c">어려움</b>':'여유 있음'}<br>
+  용적률 <b>${r[C.far]>0? r[C.far]+'%' : r[C.far]===0? '대장에 없음':'아직 안 받음'}</b> → 재건축 ${hard(r)?'<b style="color:#b71c1c">어려움(고밀)</b>':lowVal(r)?'<b style="color:#b71c1c">어려움(사업성 낮음)</b>':'여유 있음'}<br>
   대규모 수선 시작 ≈ <b>${r[C.by]+rep}</b>년<br>
   기능 한계 예상 ≈ <b>${x.endY}</b>년<br>
   정비구역 <b>${r[C.rd]===1?'<span style="color:#1e88e5">정비구역 지정됨</span>':r[C.rd]===2?'<span style="color:#1e88e5">재정비촉진지구 안</span>':r[C.rd]===0?'해당 없음':'아직 안 받음'}</b>${r[C.use]?' · '+r[C.use]:''}<br>
@@ -390,21 +397,27 @@ function popup(r){
   위험 판정: <b style="color:${R[x.risk].c}">${R[x.risk].t}</b></div>`;
 }
 
+// 범례 줄마다 체크박스 — 끄면 그 등급 단지를 지도에서 숨김 (보기 방식마다 따로 기억)
+const HIDE = {};
+function lrow(mode, k, c, t, n){
+  const off = HIDE[mode] && HIDE[mode][k];
+  return `<label class="row" style="cursor:pointer;${off?'opacity:.45':''}"><span><input type="checkbox" class="lchk" data-k="${k}" ${off?'':'checked'} style="margin:0 4px 0 0;vertical-align:-2px"><span class="dot" style="background:${c}"></span>${t}</span><span class="cnt">${(n||0).toLocaleString()}</span></label>`;
+}
 function legend(mode, counts){
-  if(mode==='turn'){ return TU.map((f,j)=>`<div class="row"><span><span class="dot" style="background:${f.c}"></span>${f.t}</span><span class="cnt">${(counts[j]||0).toLocaleString()}</span></div>`).join(''); }
-  if(mode==='shop'){ return SH.map((f,j)=>`<div class="row"><span><span class="dot" style="background:${f.c}"></span>${f.t}</span><span class="cnt">${(counts[j]||0).toLocaleString()}</span></div>`).join(''); }
-  if(mode==='far'){ return FA.map((f,j)=>`<div class="row"><span><span class="dot" style="background:${f.c}"></span>${f.t}</span><span class="cnt">${(counts[j]||0).toLocaleString()}</span></div>`).join(''); }
+  if(mode==='turn'){ return TU.map((f,j)=>lrow(mode, j, f.c, f.t, counts[j])).join(''); }
+  if(mode==='shop'){ return SH.map((f,j)=>lrow(mode, j, f.c, f.t, counts[j])).join(''); }
+  if(mode==='far'){ return FA.map((f,j)=>lrow(mode, j, f.c, f.t, counts[j])).join(''); }
   const src = mode==='risk'?R : mode==='stage'?S : null;
   let h='';
-  if(src) for(const k in src) h+=`<div class="row"><span><span class="dot" style="background:${src[k].c}"></span>${src[k].t}</span><span class="cnt">${(counts[k]||0).toLocaleString()}</span></div>`;
-  else F.forEach((f,j)=>h+=`<div class="row"><span><span class="dot" style="background:${f.c}"></span>${f.t}</span><span class="cnt">${(counts[j]||0).toLocaleString()}</span></div>`);
+  if(src) for(const k in src) h+=lrow(mode, k, src[k].c, src[k].t, counts[k]);
+  else F.forEach((f,j)=>h+=lrow(mode, j, f.c, f.t, counts[j]));
   return h;
 }
 
 function update(){
   readF();
   const year=+$('year').value, life=+$('life').value, rep=+$('rep').value, mode=$('mode').value;
-  $('farLabel').textContent = $('farT').value;
+  $('farLabel').textContent = $('farT').value; $('relLabel').textContent = $('relT').value;
   $('yrLabel').textContent = year; $('lifeLabel').textContent = life; $('repLabel').textContent = rep;
   const q = $('q').value.trim(), onlyHigh=$('onlyHigh').checked, onlyRisk=$('onlyRisk').checked, onlyRd=$('onlyRd').checked, noRd=$('noRd').checked;
   const counts = {}, stageCnt = {}, regRisk = {}, regAll = {};
@@ -429,6 +442,7 @@ function update(){
     else if(mode==='far'){ key=FA.findIndex(f=>farOf(r)<=f.max); color=FA[key].c; }
     else { key=F.findIndex(f=>r[C.maxF]<=f.max); color=F[key].c; }
     counts[key]=(counts[key]||0)+1;
+    if(HIDE[mode] && HIDE[mode][key]) return;
     if(onlyRisk && (x.risk==='ok' || x.risk==='redev')) return;
     shownN++;
     if(!vb.contains([r[C.lat], r[C.lon]])) return;      // 화면 근처만 그림
@@ -465,12 +479,18 @@ function update(){
   });
 }
 let t; const deb=()=>{clearTimeout(t); t=setTimeout(update,60);};
-['year','life','rep','q','farT'].forEach(id=>$(id).addEventListener('input',deb));
+['year','life','rep','q','farT','relT'].forEach(id=>$(id).addEventListener('input',deb));
 ['mode','eraAdj','onlyHigh','onlyRisk','onlyRd','noRd','keepUnknown'].forEach(id=>$(id).addEventListener('change',update));
 $('farCnt').textContent = rows.filter(r=>r[C.far]>0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
 $('rdCnt').textContent = rows.filter(r=>r[C.rd]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳 (정비구역 '+rows.filter(r=>r[C.rd]>0).length.toLocaleString()+'곳)';
 $('shopCnt').textContent = rows.filter(r=>r[C.shop]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
 drawChips();
+$('legend').addEventListener('change', e=>{
+  if(!e.target.classList.contains('lchk')) return;
+  const m = $('mode').value; HIDE[m] = HIDE[m] || {};
+  HIDE[m][e.target.dataset.k] = !e.target.checked;
+  update();
+});
 let lastPoly = false;
 map.on('moveend', deb);
 $('zoneOn').addEventListener('change', zoneShow); zoneShow();
