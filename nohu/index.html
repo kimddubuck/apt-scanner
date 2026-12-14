@@ -84,9 +84,18 @@
     <label style="margin-top:6px">재건축 어려움 기준 용적률: <b id="farLabel">250</b>% 초과
       <input type="range" id="farT" min="150" max="350" step="10" value="250"></label>
     <div class="note">용적률을 아직 모르는 단지는 16층 이상이면 어려움으로 봅니다(15층까지는 재건축 가능으로 봄).</div>
-    <label style="margin-top:6px">사업성 부족 기준: 지역 평당가의 <b id="relLabel">85</b>% 미만
+    <label style="margin-top:6px">사업성 부족 기준
+      <select id="bizMode" style="width:100%;margin-top:3px">
+        <option value="abs">전국 같은 기준: 평당가가 일정 금액 미만</option>
+        <option value="rel">지역 안에서 비교: 시군구 평균보다 싼 곳</option>
+      </select></label>
+    <label id="absBox" style="margin-top:4px">평당가(전용 기준) <b id="absLabel">1,500</b>만원 미만
+      <input type="range" id="absT" min="500" max="4000" step="100" value="1500"></label>
+    <label id="relBox" style="margin-top:4px;display:none">지역 평당가의 <b id="relLabel">85</b>% 미만
       <input type="range" id="relT" min="50" max="100" step="5" value="85"></label>
-    <div class="note">15층 이하라도 최근 3년 평당가가 같은 시군구 중간값보다 이만큼 낮으면(주요 입지 아님) 일반분양으로 공사비를 못 대서 재건축이 어렵다고 봅니다.</div>
+    <div class="note">15층 이하라도 집값이 낮으면 새로 지은 집을 팔아도 공사비를 못 대서 재건축이 어렵다고 봅니다.
+      <b>전국 같은 기준</b>은 공사비가 전국 비슷하다는 점을 반영해 수도권·지방을 같은 금액으로 봅니다(수도권 중간값 약 2,250만원, 지방 약 800만원).
+      <b>지역 안에서 비교</b>는 같은 시군구에서 상대적으로 싼 곳만 봅니다.</div>
     <label style="margin-top:6px">대규모 수선 시작: 준공 후 <b id="repLabel">30</b>년
       <input type="range" id="rep" min="20" max="40" step="5" value="30"></label>
   </div>
@@ -124,7 +133,7 @@
     • <b>거래 회전율</b> = 최근 3년 거래 건수 ÷ 세대수 ÷ 3 (1년에 세대의 몇 %가 팔렸나). 판정에는 넣지 않고 보기·필터로만 씁니다.<br>
     • 상가 수는 소상공인시장진흥공단 상가(상권)정보입니다(판정에는 넣지 않음). 수집 현황: <span id="shopCnt"></span><br>
     • <b>정비구역</b>(파랑) = 단지 대표 지번이 정비구역·재정비촉진지구 안(국토부 토지이용계획). 구역 지정 여부만 알 수 있고 사업 단계(조합·착공)는 모릅니다. 수집 현황: <span id="rdCnt"></span><br>
-    • <b>슬럼화 판정</b>: 재건축 사업성 없음 = (16층 이상 또는 용적률 기준 초과) 또는 (15층 이하지만 지역 평당가 대비 기준 미만). 기능 한계 도달 + 사업성 없음 = 위험 · 한계 10년 전 + 사업성 없음 = 주의 · 한계 근접이지만 사업성 있음 = 관찰.<br><br>
+    • <b>슬럼화 판정</b>: 재건축 사업성 없음 = (16층 이상 또는 용적률 기준 초과) 또는 (15층 이하지만 평당가가 기준 미만 — 기본은 전국 같은 금액 기준). 기능 한계 도달 + 사업성 없음 = 위험 · 한계 10년 전 + 사업성 없음 = 주의 · 한계 근접이지만 사업성 있음 = 관찰.<br><br>
     <b style="color:#222">한계</b><br>
     • 최고층은 거래된 층 중 가장 높은 층이라 실제보다 낮을 수 있습니다.<br>
     • "250% 넘으면 재건축 불가"는 업계의 대략적인 기준입니다. 1기 신도시 특별법처럼 용적률을 올려주는 제도가 생기면 기준이 달라집니다.<br>
@@ -188,7 +197,10 @@ const SH = [
   {max:1e9,  c:'#7b2cbf', t:'2000개 초과'},
 ];
 function farOf(r){ return r[C.far]>0 ? r[C.far] : -1; }
-function lowVal(r){ return r[C.rel] > 0 && r[C.rel] < +$('relT').value; }   // 거래가 없어 값을 모르면 '낮음'으로 보지 않음
+function lowVal(r){
+  if($('bizMode').value==='abs') return r[C.ppy] > 0 && r[C.ppy] < +$('absT').value;
+  return r[C.rel] > 0 && r[C.rel] < +$('relT').value;
+}   // 거래가 없어 값을 모르면 '낮음'으로 보지 않음
 function hard(r){ const f=farOf(r); return f>0 ? f > +$('farT').value : r[C.maxF] > 15; }
 const R = {
   risk:  {c:'#b71c1c', t:'슬럼화 위험 (수명 도달 + 고층이거나 사업성 낮음)'},
@@ -437,7 +449,8 @@ function legend(mode, counts){
 function update(){
   readF();
   const year=+$('year').value, life=+$('life').value, rep=+$('rep').value, mode=$('mode').value;
-  $('farLabel').textContent = $('farT').value; $('relLabel').textContent = $('relT').value;
+  $('farLabel').textContent = $('farT').value; $('relLabel').textContent = $('relT').value; $('absLabel').textContent = (+$('absT').value).toLocaleString();
+  const abs = $('bizMode').value==='abs'; $('absBox').style.display = abs?'':'none'; $('relBox').style.display = abs?'none':'';
   $('yrLabel').textContent = year; $('lifeLabel').textContent = life; $('repLabel').textContent = rep;
   const q = $('q').value.trim(), onlyHigh=$('onlyHigh').checked, onlyRisk=$('onlyRisk').checked, onlyRd=$('onlyRd').checked, noRd=$('noRd').checked;
   const counts = {}, stageCnt = {}, regRisk = {}, regAll = {};
@@ -499,8 +512,8 @@ function update(){
   });
 }
 let t; const deb=()=>{clearTimeout(t); t=setTimeout(update,60);};
-['year','life','rep','q','farT','relT'].forEach(id=>$(id).addEventListener('input',deb));
-['mode','eraAdj','onlyHigh','onlyRisk','onlyRd','noRd','keepUnknown'].forEach(id=>$(id).addEventListener('change',update));
+['year','life','rep','q','farT','relT','absT'].forEach(id=>$(id).addEventListener('input',deb));
+['mode','bizMode','eraAdj','onlyHigh','onlyRisk','onlyRd','noRd','keepUnknown'].forEach(id=>$(id).addEventListener('change',update));
 $('farCnt').textContent = rows.filter(r=>r[C.far]>0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
 $('rdCnt').textContent = rows.filter(r=>r[C.rd]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳 (정비구역 '+rows.filter(r=>r[C.rd]>0).length.toLocaleString()+'곳)';
 $('shopCnt').textContent = rows.filter(r=>r[C.shop]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
