@@ -61,6 +61,8 @@
     </select>
     <div id="legend" style="margin-top:8px"></div>
     <div class="note" id="polyNote" style="margin-top:6px"></div>
+    <label style="margin-top:8px"><input type="checkbox" id="tzOn"> 노후 택지지구 표시 (특별법 대상 후보)</label>
+    <div class="note" id="tzNote" style="display:none">청록 점선 = 20년 넘은 100만㎡ 이상 LH 택지지구(목동·상계·둔산·연수·영통 등). 노후계획도시 특별법을 적용받을 수 있는 곳이지만, 시가 기본계획을 세워야 실제로 적용됩니다. <span id="tzCnt"></span></div>
     <label style="margin-top:8px"><input type="checkbox" id="useOn"> 용도지역 표시 (주거·상업·공업·녹지)</label>
     <div class="note" id="useNote" style="display:none">
       <span class="dot" style="background:#cdb48e"></span>주거 2·3종·준주거 (아파트 가능)
@@ -112,6 +114,7 @@
     <label><input type="checkbox" id="onlyHigh"> 재건축 어려운 단지만</label>
     <label><input type="checkbox" id="onlyRisk"> 위험 단지만 표시</label>
     <label><input type="checkbox" id="onlyRd"> 정비구역 단지만</label>
+    <label><input type="checkbox" id="onlyTz"> 노후 택지지구 단지만</label>
     <label><input type="checkbox" id="noRd"> 정비구역 단지 빼기</label>
   </div>
 
@@ -133,7 +136,7 @@
     • <b>거래 회전율</b> = 최근 3년 거래 건수 ÷ 세대수 ÷ 3 (1년에 세대의 몇 %가 팔렸나). 판정에는 넣지 않고 보기·필터로만 씁니다.<br>
     • 상가 수는 소상공인시장진흥공단 상가(상권)정보입니다(판정에는 넣지 않음). 수집 현황: <span id="shopCnt"></span><br>
     • <b>정비구역</b>(파랑) = 단지 대표 지번이 정비구역·재정비촉진지구 안(국토부 토지이용계획). 구역 지정 여부만 알 수 있고 사업 단계(조합·착공)는 모릅니다. 수집 현황: <span id="rdCnt"></span><br>
-    • <b>노후계획도시</b>(청록) = 1기 신도시(분당·일산·평촌·산본·중동) 입주 시기 단지. 특별법으로 용적률을 크게 올려줘서 일반 기준의 위험 판정에서 뺍니다. 다른 노후계획도시(전국 100여 곳 택지지구)는 아직 안 넣었습니다.<br>
+    • <b>노후계획도시</b>(청록) = 1기 신도시(분당·일산·평촌·산본·중동)와 부산(1단계 해운대 좌동·화명·금곡 고시, 2단계 다대·만덕·모라·개금·당감 추진 중) 입주 시기 단지. 특별법으로 용적률을 크게 올려줘서 일반 기준의 위험 판정에서 뺍니다. 다른 노후계획도시(전국 100여 곳 택지지구)는 아직 안 넣었습니다.<br>
     • <b>슬럼화 판정</b>: 재건축 사업성 없음 = (16층 이상 또는 용적률 기준 초과) 또는 (15층 이하지만 평당가가 기준 미만 — 기본은 전국 같은 금액 기준). 기능 한계 도달 + 사업성 없음 = 위험 · 한계 10년 전 + 사업성 없음 = 주의 · 한계 근접이지만 사업성 있음 = 관찰.<br><br>
     <b style="color:#222">한계</b><br>
     • 최고층은 거래된 층 중 가장 높은 층이라 실제보다 낮을 수 있습니다.<br>
@@ -147,6 +150,7 @@
 <script src="data.js"></script>
 <script src="상권영역.js" onerror="window.ZONE=null"></script>
 <script src="경계.js" onerror="window.POLY=null"></script>
+<script src="택지.js" onerror="window.TZ=null"></script>
 <script>
 const C = {};
 APT.cols.forEach((c,i)=>C[c]=i);
@@ -208,6 +212,14 @@ const NEWTOWN = [
   {n:'평촌', c:'41173', d:['평촌동','호계동','비산동','관양동'], y:[1991,1996]},
   {n:'산본', c:'41410', d:['산본동','금정동'], y:[1991,1996]},
   {n:'중동', c:'41192', d:['중동','상동'], y:[1990,1997]},
+  // 부산 1단계 (2026-04 기본계획 고시) — 해운대(좌동·중동 일원), 화명·금곡
+  {n:'부산 해운대', c:'26350', d:['좌동'], y:[1994,2002]},
+  {n:'부산 화명·금곡', c:'26320', d:['화명동','금곡동'], y:[1992,2002]},
+  // 부산 2단계 (기본계획 수립 중) — 다대·만덕·모라·개금·당감
+  {n:'부산 다대(2단계)', c:'26380', d:['다대동'], y:[1988,1999]},
+  {n:'부산 만덕(2단계)', c:'26320', d:['만덕동'], y:[1988,1999]},
+  {n:'부산 모라(2단계)', c:'26530', d:['모라동'], y:[1988,1999]},
+  {n:'부산 개금·당감(2단계)', c:'26230', d:['개금동','당감동'], y:[1988,1999]},
 ];
 function newTown(r){
   const c = r[C.key].slice(0,5);
@@ -224,7 +236,7 @@ const R = {
   watch: {c:'#fb8c00', t:'주의 (수명 10년 전 + 고층이거나 사업성 낮음)'},
   weak:  {c:'#fdd835', t:'관찰 (수명 근접이지만 저층·사업성 있음)'},
   redev: {c:'#1e88e5', t:'정비구역 (재건축·재개발 구역 지정됨)'},
-  newtown:{c:'#00acc1', t:'노후계획도시 특별법 대상 (1기 신도시 · 용적률 상향 가능)'},
+  newtown:{c:'#00acc1', t:'노후계획도시 특별법 대상 (1기 신도시·부산 · 용적률 상향 가능)'},
   ok:    {c:'#43a047', t:'당분간 괜찮음'},
 };
 
@@ -389,6 +401,24 @@ map.on('click', async e=>{                       // 용도지역을 켠 상태�
          + '&key='+VKEY+'&domain='+encodeURIComponent('아파트매치.com')+'&geomFilter=POINT('+e.latlng.lng+' '+e.latlng.lat+')';
   sc.onload = sc.onerror = ()=>sc.remove(); document.head.appendChild(sc);
 });
+// ── 노후 택지지구 경계 (청록 점선) ──
+const tzLayer = L.layerGroup(), tzLabels = L.layerGroup();
+if(window.TZ){
+  map.createPane('tz'); map.getPane('tz').style.zIndex = 360; map.getPane('tz').style.pointerEvents = 'none';
+  TZ.forEach(([nm, area, n, med, rings])=>{
+    const pg = L.polygon(rings, {pane:'tz', color:'#00838f', weight:2.5, dashArray:'8 6', fill:false, interactive:false});
+    tzLayer.addLayer(pg);
+    tzLabels.addLayer(L.marker(pg.getBounds().getCenter(), {pane:'tz', interactive:false,
+      icon:L.divIcon({className:'', html:`<span style="background:#00838f;color:#fff;font-size:11px;padding:1px 5px;border-radius:3px;white-space:nowrap">${nm} · ${Math.round(area/10000)}만㎡ · ${med}년</span>`})}));
+  });
+  $('tzCnt').textContent = `${TZ.length}곳 · 단지 ${rows.filter(r=>r[C.tz]).length.toLocaleString()}곳`;
+}
+function tzShow(){
+  const on = $('tzOn').checked && window.TZ; $('tzNote').style.display = $('tzOn').checked?'':'none';
+  on ? tzLayer.addTo(map) : tzLayer.remove();
+  (on && map.getZoom() >= 11) ? tzLabels.addTo(map) : tzLabels.remove();
+}
+$('tzOn').addEventListener('change', tzShow); map.on('zoomend', tzShow);
 const zoneLayer = L.layerGroup(), zoneLabels = L.layerGroup();
 if(window.ZONE){
   map.createPane('zones'); map.getPane('zones').style.zIndex = 350;
@@ -444,7 +474,8 @@ function popup(r){
   세대수 <b>${r[C.hh]? r[C.hh].toLocaleString()+'세대':'모름'}</b> · 연 회전율 <b>${turn(r)>=0? turn(r).toFixed(1)+'%':'계산 못 함'}</b><br>
   최근 3년 평당가 ${r[C.ppy]? r[C.ppy].toLocaleString()+'만원 (지역의 '+r[C.rel]+'%)':'거래 부족'} · 거래 ${r[C.vol]}건<br>
   ${year}년 단계: <b style="color:${S[x.stage].c}">${S[x.stage].t}</b><br>
-  ${newTown(r)?'<b style="color:#00838f">노후계획도시 특별법 대상 ('+newTown(r)+' 신도시)</b><br>':''}
+  ${r[C.tz]?'<span style="color:#00838f">노후 택지지구: <b>'+r[C.tz]+'</b> (특별법 대상 후보)</span><br>':''}
+  ${newTown(r)?'<b style="color:#00838f">노후계획도시 특별법 대상 ('+newTown(r)+')</b><br>':''}
   위험 판정: <b style="color:${R[x.risk].c}">${R[x.risk].t}</b><br>
   <span id="popUse">${r[C.use]?'용도지역 <b>'+r[C.use]+'</b>':'용도지역 찾는 중…'}</span></div>`;
 }
@@ -472,7 +503,7 @@ function update(){
   $('farLabel').textContent = $('farT').value; $('relLabel').textContent = $('relT').value; $('absLabel').textContent = (+$('absT').value).toLocaleString();
   const abs = $('bizMode').value==='abs'; $('absBox').style.display = abs?'':'none'; $('relBox').style.display = abs?'none':'';
   $('yrLabel').textContent = year; $('lifeLabel').textContent = life; $('repLabel').textContent = rep;
-  const q = $('q').value.trim(), onlyHigh=$('onlyHigh').checked, onlyRisk=$('onlyRisk').checked, onlyRd=$('onlyRd').checked, noRd=$('noRd').checked;
+  const q = $('q').value.trim(), onlyHigh=$('onlyHigh').checked, onlyRisk=$('onlyRisk').checked, onlyRd=$('onlyRd').checked, onlyTz=$('onlyTz').checked, noRd=$('noRd').checked;
   const counts = {}, stageCnt = {}, regRisk = {}, regAll = {};
   layer.clearLayers();
   const zm = map.getZoom(), usePoly = zm >= POLY_ZOOM, vb = map.getBounds().pad(0.3); let shownN = 0;
@@ -481,6 +512,7 @@ function update(){
     if(q && !(r[C.region]+' '+r[C.dong]).includes(q)) return;
     if(onlyHigh && !hard(r)) return;
     if(onlyRd && !(r[C.rd] > 0)) return;
+    if(onlyTz && !r[C.tz]) return;
     if(noRd && r[C.rd] > 0) return;
     if(!passF(r)) return;
     const x = calc(r, year, life, rep);
@@ -533,7 +565,7 @@ function update(){
 }
 let t; const deb=()=>{clearTimeout(t); t=setTimeout(update,60);};
 ['year','life','rep','q','farT','relT','absT'].forEach(id=>$(id).addEventListener('input',deb));
-['mode','bizMode','eraAdj','onlyHigh','onlyRisk','onlyRd','noRd','keepUnknown'].forEach(id=>$(id).addEventListener('change',update));
+['mode','bizMode','eraAdj','onlyHigh','onlyRisk','onlyRd','noRd','onlyTz','keepUnknown'].forEach(id=>$(id).addEventListener('change',update));
 $('farCnt').textContent = rows.filter(r=>r[C.far]>0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
 $('rdCnt').textContent = rows.filter(r=>r[C.rd]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳 (정비구역 '+rows.filter(r=>r[C.rd]>0).length.toLocaleString()+'곳)';
 $('shopCnt').textContent = rows.filter(r=>r[C.shop]>=0).length.toLocaleString()+' / '+rows.length.toLocaleString()+'곳';
