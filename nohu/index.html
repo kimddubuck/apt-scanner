@@ -12,6 +12,8 @@
   #map3d{position:absolute;inset:0 0 0 340px;display:none;background:#dfe6ea}
   #btn3d{position:absolute;top:12px;right:12px;z-index:1200;padding:9px 14px;border:0;border-radius:8px;background:#263238;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
   #btn3d:hover{background:#37474f}
+  #flInfo{position:absolute;left:400px;top:12px;z-index:1200;display:none;background:rgba(255,255,255,.94);padding:8px 12px;border-radius:8px;font-size:12.5px;line-height:1.55;color:#222;box-shadow:0 2px 8px rgba(0,0,0,.25);max-width:430px;border-left:4px solid #1f62b8}
+  .depthLab{background:#0d3f8f;color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:9px;white-space:nowrap;border:1px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none}
   #hint3d{position:absolute;left:352px;bottom:14px;z-index:1200;display:none;background:rgba(255,255,255,.92);padding:6px 10px;border-radius:6px;font-size:12px;color:#333;box-shadow:0 1px 4px rgba(0,0,0,.2)}
   .maplibregl-popup-content{font-size:13px;line-height:1.5}
   #side{position:absolute;left:0;top:0;bottom:0;width:340px;overflow-y:auto;background:#fafafa;border-right:1px solid #ddd;padding:14px 16px;box-sizing:border-box}
@@ -39,7 +41,7 @@
   .btn{border:1px solid #ccc;background:#fff;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
   .gray{filter:saturate(.7) brightness(1.03)}
   .pop b{font-size:14px} .pop .k{color:#888}
-  @media(max-width:700px){#side{width:100%;height:45%;bottom:auto}#map,#map3d{inset:45% 0 0 0}#hint3d{left:8px;bottom:8px}}
+  @media(max-width:700px){#side{width:100%;height:45%;bottom:auto}#map,#map3d{inset:45% 0 0 0}#hint3d{left:8px;bottom:8px}#flInfo{left:56px;top:calc(45% + 8px);max-width:calc(100% - 190px);font-size:11px}}
 </style>
 </head>
 <body>
@@ -68,7 +70,7 @@
     <div class="note" id="polyNote" style="margin-top:6px"></div>
     <label style="margin-top:8px"><input type="checkbox" id="flOn"> 해안 침수 예상 구역 표시 (폭풍해일)</label>
     <div class="note" id="flNote" style="display:none">파랑 = 100년에 한 번 오는 폭풍해일·고조 때 잠기는 범위. 진할수록 깊이 잠깁니다
-      (<span class="dot" style="background:#90caf9"></span>0.5m 이하 <span class="dot" style="background:#42a5f5"></span>~1m <span class="dot" style="background:#1565c0"></span>~2m <span class="dot" style="background:#0d2f6e"></span>2m 초과).
+      (<span class="dot" style="background:#7cc4f2"></span>0.5m 이하 <span class="dot" style="background:#3f8fda"></span>~1m <span class="dot" style="background:#1f62b8"></span>~2m <span class="dot" style="background:#0f3a86"></span>2m 초과).
       해수면이 오를수록 같은 해일에도 더 넓게 잠깁니다. 출처: 해양수산부 국립해양조사원. <span id="flCnt"></span></div>
     <label style="margin-top:8px"><input type="checkbox" id="tzOn"> 노후 택지지구 표시 (특별법 대상 후보)</label>
     <div class="note" id="tzNote" style="display:none">청록 점선 = 20년 넘은 100만㎡ 이상 LH 택지지구(목동·상계·둔산·연수·영통 등). 노후계획도시 특별법을 적용받을 수 있는 곳이지만, 시가 기본계획을 세워야 실제로 적용됩니다. <span id="tzCnt"></span></div>
@@ -159,6 +161,7 @@
 <div id="map3d"></div>
 <button id="btn3d" title="건물을 높이대로 세워서 봅니다">🏙️ 3D로 보기</button>
 <div id="hint3d"></div>
+<div id="flInfo"></div>
 
 <script src="data.js"></script>
 <script src="상권영역.js" onerror="window.ZONE=null"></script>
@@ -248,7 +251,7 @@ const R = {
   risk:  {c:'#b71c1c', t:'슬럼화 위험 (수명 도달 + 고층이거나 사업성 낮음)'},
   watch: {c:'#fb8c00', t:'주의 (수명 10년 전 + 고층이거나 사업성 낮음)'},
   weak:  {c:'#fdd835', t:'관찰 (수명 근접이지만 저층·사업성 있음)'},
-  redev: {c:'#1e88e5', t:'정비구역 (재건축·재개발 구역 지정됨)'},
+  redev: {c:'#ec407a', t:'정비구역 (재건축·재개발 구역 지정됨)'},
   newtown:{c:'#00acc1', t:'노후계획도시 특별법 대상 (1기 신도시·부산 · 용적률 상향 가능)'},
   ok:    {c:'#43a047', t:'당분간 괜찮음'},
 };
@@ -418,7 +421,7 @@ map.on('click', async e=>{                       // 용도지역을 켠 상태�
 const flLayer = L.layerGroup(); let flLoaded = 0;
 map.createPane('flood'); map.getPane('flood').style.zIndex = 340; map.getPane('flood').style.pointerEvents = 'none';
 const flRenderer = L.canvas({pane:'flood', padding:0.3});
-function flColor(d){ return d<=0.5?'#90caf9' : d<=1?'#42a5f5' : d<=2?'#1565c0' : '#0d2f6e'; }
+function flColor(d){ return d<=0.5?'#7cc4f2' : d<=1?'#3f8fda' : d<=2?'#1f62b8' : '#0f3a86'; }
 // 침수 구역 한 곳의 테두리 [[위도,경도],...] — 파일에는 첫 점 + 떨어진 정도(×1e5)로 들어 있음
 function flRing(it){ if(!it.r){ const y0=it[1], x0=it[2], f=it[3], r=[[y0,x0]]; for(let k=0;k<f.length;k+=2) r.push([y0+f[k]/1e5, x0+f[k+1]/1e5]); it.r=r; } return it.r; }
 function flDraw(){
@@ -428,16 +431,40 @@ function flDraw(){
   });
   $('flCnt').textContent = `구역 ${FLOOD.length.toLocaleString()}곳 · 구역 안 단지 ${rows.filter(r=>r[C.fl]>0).length.toLocaleString()}곳`;
 }
+// 지도 위 안내 글: 지금 화면에서 잠기는 깊이 + 해수면 전망
+function flInfo(list){
+  const el = $('flInfo');
+  if(!$('flOn').checked){ el.style.display='none'; return; }
+  el.style.display='block';
+  const mx = list && list.length ? Math.max(...list.map(it=>it[0])) : 0;
+  el.innerHTML = `<b>🌊 해안 침수 예상</b> — 100년에 한 번 오는 폭풍해일 때<br>`
+    + (mx ? `이 화면에서 가장 깊은 곳 <b style="color:#0d3f8f">${depthText(mx)}</b> · 잠기는 구역 ${list.length.toLocaleString()}곳` : `이 화면에는 잠기는 구역이 없습니다`)
+    + `<br><span style="color:#555">해수면 전망: 2050년 최대 +25cm · 2100년 최대 +82cm (국립해양조사원, 고탄소 시나리오)<br>지금 그림은 <b>현재 해수면</b> 기준이라, 해수면이 오르면 더 넓고 깊게 잠깁니다.</span>`;
+}
+const flLab = L.layerGroup();
+function flLabels(){
+  flLab.clearLayers();
+  if(!($('flOn').checked && flLoaded===2) || $('map3d').style.display==='block'){ flLab.remove(); if(!$('flOn').checked) flInfo(null); return; }
+  const vb = map.getBounds(), vis = [];
+  if(!FLOOD.__bb) FLOOD.__bb = FLOOD.map(it=>{ let a=90,c=-90,w=180,e=-180; for(const p of flRing(it)){ if(p[0]<a)a=p[0]; if(p[0]>c)c=p[0]; if(p[1]<w)w=p[1]; if(p[1]>e)e=p[1]; } return [a,c,w,e]; });
+  FLOOD.forEach((it,i)=>{ const q=FLOOD.__bb[i]; if(q[1]<vb.getSouth()||q[0]>vb.getNorth()||q[3]<vb.getWest()||q[2]>vb.getEast()) return; vis.push([(q[1]-q[0])*(q[3]-q[2]), it, q]); });
+  flInfo(vis.map(v=>v[1]));
+  if(map.getZoom() >= 13) vis.sort((x,y)=>y[0]-x[0]).slice(0, 24).forEach(([ar, it, q])=>
+    flLab.addLayer(L.marker([(q[0]+q[1])/2, (q[2]+q[3])/2], {interactive:false, icon:L.divIcon({className:'', iconSize:[0,0], html:`<span class="depthLab" style="position:absolute;transform:translate(-50%,-50%)">${depthText(it[0])}</span>`})})));
+  flLab.addTo(map);
+}
+map.on('moveend', ()=>{ if($('flOn').checked) flLabels(); });
 function flShow(){
   const on = $('flOn').checked; $('flNote').style.display = on?'':'none';
   if(on && !flLoaded){
     flLoaded = 1; $('flCnt').textContent = '불러오는 중…';
     const sc = document.createElement('script'); sc.src = '침수.js';
-    sc.onload = ()=>{ flLoaded = 2; flDraw(); if($('flOn').checked) flLayer.addTo(map); if(m3Ready){ m3T0 = 0; draw3d(); } };
+    sc.onload = ()=>{ flLoaded = 2; flDraw(); if($('flOn').checked) flLayer.addTo(map); flLabels(); if(m3Ready){ m3T0 = 0; draw3d(); } };
     sc.onerror = ()=>{ $('flCnt').textContent = '침수 구역 데이터를 불러오지 못했습니다.'; };
     document.head.appendChild(sc); return;
   }
   on && flLoaded===2 ? flLayer.addTo(map) : flLayer.remove();
+  flLabels();
   if(m3Ready){ m3T0 = 0; draw3d(); }
 }
 $('flOn').addEventListener('change', flShow);
@@ -509,7 +536,7 @@ function popup(r){
   용적률 <b>${r[C.far]>0? r[C.far]+'%' : r[C.far]===0? '대장에 없음':'아직 안 받음'}</b> → 재건축 ${hard(r)?'<b style="color:#b71c1c">어려움(고밀)</b>':lowVal(r)?'<b style="color:#b71c1c">어려움(사업성 낮음)</b>':'여유 있음'}<br>
   대규모 수선 시작 ≈ <b>${r[C.by]+rep}</b>년<br>
   기능 한계 예상 ≈ <b>${x.endY}</b>년<br>
-  정비구역 <b>${r[C.rd]===1?'<span style="color:#1e88e5">정비구역 지정됨</span>':r[C.rd]===2?'<span style="color:#1e88e5">재정비촉진지구 안</span>':r[C.rd]===0?'해당 없음':'아직 안 받음'}</b><br>
+  정비구역 <b>${r[C.rd]===1?'<span style="color:#ec407a">정비구역 지정됨</span>':r[C.rd]===2?'<span style="color:#ec407a">재정비촉진지구 안</span>':r[C.rd]===0?'해당 없음':'아직 안 받음'}</b><br>
   주변 상권(500m) <b>${r[C.shop]>=0? r[C.shop].toLocaleString()+'개':'아직 모름'}</b><br>
   세대수 <b>${r[C.hh]? r[C.hh].toLocaleString()+'세대':'모름'}</b> · 연 회전율 <b>${turn(r)>=0? turn(r).toFixed(1)+'%':'계산 못 함'}</b><br>
   최근 3년 평당가 ${r[C.ppy]? r[C.ppy].toLocaleString()+'만원 (지역의 '+r[C.rel]+'%)':'거래 부족'} · 거래 ${r[C.vol]}건<br>
@@ -644,13 +671,24 @@ function makeTex(color, old){
   }
   return g.getImageData(0,0,n,n);
 }
-function waterTex(){
-  const n=64, cv=document.createElement('canvas'); cv.width=cv.height=n; const g=cv.getContext('2d');
-  g.fillStyle='#1f78c8'; g.fillRect(0,0,n,n);
-  for(let y=4;y<n;y+=8){ g.strokeStyle = (y/8)%2?'rgba(255,255,255,.35)':'rgba(10,50,110,.35)'; g.lineWidth=1.5; g.beginPath();
-    for(let x=0;x<=n;x+=2){ const yy=y+Math.sin((x/n)*Math.PI*4+(y/8))*2; x?g.lineTo(x,yy):g.moveTo(x,yy);} g.stroke(); }
+// 물 그림: 깊이 4단계(얕음=밝은 파랑 → 깊음=짙은 남색). ph(물결 위치)를 바꿔 가며 다시 그려서 물결이 흐르게 함
+const W_COL = [['#7cc4f2','#4d9fdc'], ['#3f8fda','#2470c2'], ['#1f62b8','#134a98'], ['#0f3a86','#082a66']];
+const W_STEP = ['step', ['get','d'], 'w0', 0.51, 'w1', 1.01, 'w2', 2.01, 'w3'];
+function waterTex(lv, ph){
+  const n=64, cv=waterTex.cv || (waterTex.cv=document.createElement('canvas')); cv.width=cv.height=n; const g=cv.getContext('2d', {willReadFrequently:true});
+  const gr=g.createLinearGradient(0,0,n,n); gr.addColorStop(0,W_COL[lv][0]); gr.addColorStop(.5,W_COL[lv][1]); gr.addColorStop(1,W_COL[lv][0]); g.fillStyle=gr; g.fillRect(0,0,n,n);
+  for(let k=0;k<8;k++){                                  // 물결 8줄: 굵은 그늘 + 가는 흰 마루
+    const y0=k*8+4, amp=1.6+(k%3)*0.7, w=2+(k%2), sp=(k%2?1:-0.7);
+    for(const [dy,col,lw] of [[1.6,'rgba(5,30,80,.28)',2.2],[0,'rgba(255,255,255,.55)',1.1]]){
+      g.strokeStyle=col; g.lineWidth=lw; g.beginPath();
+      for(let x=0;x<=n;x+=2){ const yy=y0+dy+Math.sin((x/n)*Math.PI*2*w+ph*sp+k*1.3)*amp; x?g.lineTo(x,yy):g.moveTo(x,yy); } g.stroke();
+    }
+  }
+  g.fillStyle='rgba(255,255,255,.7)';                      // 반짝이는 물비늘
+  for(let k=0;k<14;k++){ const x=(k*37+Math.floor(ph*3)*11)%n, y=(k*23+7)%n; if((k+Math.floor(ph*2))%3===0) g.fillRect(x,y,2,1); }
   return g.getImageData(0,0,n,n);
 }
+function depthText(d){ return d<=0.5?'0.5m 이하' : d<=1?'0.5~1m' : d<=1.5?'1~1.5m' : d<=2?'1.5~2m' : '2m 이상'; }
 // 옥상 색: 단지 색을 조금 어둡게. 낡은 단지는 때 탄 갈회색을 섞음
 function roofColor(c, old){ const n=parseInt(c.slice(1),16), mix=old===2?[70,58,48,.55]:old===1?[90,85,80,.3]:[60,70,80,.18];
   const ch=k=>Math.round(((n>>k)&255)*(1-mix[3]) + mix[k===16?0:k===8?1:2]*mix[3]); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; }
@@ -680,12 +718,23 @@ function draw3d(){
       wf.push({type:'Feature', properties:{d:it[0]}, geometry:{type:'Polygon', coordinates:[ring]}}); });
   }
   m3.getSource('water').setData({type:'FeatureCollection', features:wf});
+  (draw3d.lab||[]).forEach(m=>m.remove()); draw3d.lab = [];
+  if(wf.length){
+    const vis = [];
+    FLOOD.forEach((it,i)=>{ const q=FLOOD.__bb[i]; if(q[1]<b.getSouth()||q[0]>b.getNorth()||q[3]<b.getWest()||q[2]>b.getEast()) return; vis.push([ (q[1]-q[0])*(q[3]-q[2]), it, q ]); });
+    flInfo(vis.map(v=>v[1]));
+    vis.sort((x,y)=>y[0]-x[0]).slice(0, 24).forEach(([ar, it, q])=>{
+      const el = document.createElement('div'); el.className = 'depthLab'; el.textContent = depthText(it[0]);
+      draw3d.lab.push(new maplibregl.Marker({element:el, anchor:'bottom'}).setLngLat([(q[2]+q[3])/2, (q[0]+q[1])/2]).addTo(m3));
+    });
+  } else flInfo(null);
 }
 function waterTick(ts){
   if(!m3Ready || $('map3d').style.display==='none') return;
   if(!m3T0) m3T0 = ts;
   const t=(ts-m3T0)/1000, rise=Math.min(1, t/4), bob=1+Math.sin(t*1.6)*0.04;      // 4초 동안 차오르고, 그 뒤 살짝 출렁임
   m3.setPaintProperty('water', 'fill-extrusion-height', ['*', ['get','d'], rise*bob]);
+  if(ts - (waterTick.last||0) > 110 && m3.getSource('water')._data.features.length){ waterTick.last = ts; for(let lv=0;lv<4;lv++) m3.updateImage('w'+lv, waterTex(lv, t*2.2)); }   // 물결 흐름(1초에 9번쯤)
   m3Anim = requestAnimationFrame(waterTick);
 }
 async function open3d(){
@@ -705,10 +754,10 @@ async function open3d(){
     m3.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-left');
     m3.addControl(new maplibregl.AttributionControl({compact:true}));
     m3.once('style.load', ()=>{      // 'load'는 바탕지도 조각을 다 받을 때까지 기다려서 느림
-      m3.addImage('wtr', waterTex());
+      for(let lv=0;lv<4;lv++) m3.addImage('w'+lv, waterTex(lv, 0));
       m3.addSource('water', {type:'geojson', data:{type:'FeatureCollection', features:[]}});
       m3.addSource('apt', {type:'geojson', data:{type:'FeatureCollection', features:[]}});
-      m3.addLayer({id:'water', type:'fill-extrusion', source:'water', paint:{'fill-extrusion-pattern':'wtr', 'fill-extrusion-height':0, 'fill-extrusion-base':0, 'fill-extrusion-opacity':0.72}});
+      m3.addLayer({id:'water', type:'fill-extrusion', source:'water', paint:{'fill-extrusion-pattern':W_STEP, 'fill-extrusion-height':0, 'fill-extrusion-base':0, 'fill-extrusion-opacity':0.82}});
       m3.addLayer({id:'apt', type:'fill-extrusion', source:'apt', paint:{'fill-extrusion-pattern':['get','t'], 'fill-extrusion-height':['get','h'], 'fill-extrusion-base':0, 'fill-extrusion-opacity':0.96, 'fill-extrusion-vertical-gradient':true}});
       m3.addLayer({id:'roof', type:'fill-extrusion', source:'apt', paint:{'fill-extrusion-color':['get','rc'], 'fill-extrusion-base':['get','h'], 'fill-extrusion-height':['+',['get','h'],0.5], 'fill-extrusion-opacity':0.96, 'fill-extrusion-vertical-gradient':false}});
       m3.setLight({anchor:'viewport', position:[1.3, 200, 35], intensity:0.45});
@@ -721,10 +770,10 @@ async function open3d(){
   } else { m3.resize(); m3.jumpTo({center:[c.lng,c.lat], zoom:z}); draw3d(); m3T0 = 0; cancelAnimationFrame(m3Anim); m3Anim = requestAnimationFrame(waterTick); }
 }
 function close3d(){
-  cancelAnimationFrame(m3Anim);
+  cancelAnimationFrame(m3Anim); (draw3d.lab||[]).forEach(m=>m.remove()); draw3d.lab = [];
   if(m3){ const c = m3.getCenter(); map.setView([c.lat, c.lng], Math.min(19, Math.round(m3.getZoom()+1)), {animate:false}); }
   $('map3d').style.display='none'; $('hint3d').style.display='none'; $('map').style.visibility=''; $('btn3d').textContent='🏙️ 3D로 보기';
-  map.invalidateSize(); update();
+  map.invalidateSize(); update(); flLabels();
 }
 $('btn3d').addEventListener('click', ()=> $('map3d').style.display==='block' ? close3d() : open3d());
 
