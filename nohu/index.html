@@ -277,7 +277,7 @@ function calc(r, year, life, rep){
 const markers = rows.map((r,i)=>{
   const m = L.circleMarker([r[C.lat], r[C.lon]], {renderer, radius:3, weight:0, fillOpacity:0.75});
   m._i = i;
-  m.on('click', ()=>m.bindPopup(popup(r)).openPopup());
+  m.on('click', e=>aptClick(m, r, e));
   return m;
 });
 const layer = L.layerGroup().addTo(map);
@@ -289,7 +289,7 @@ function polyOf(i){
     const r = rows[i], f = POLY[i], pts = [];
     for(let k=0;k<f.length;k+=2) pts.push([r[C.lat]+f[k]/1e5, r[C.lon]+f[k+1]/1e5]);
     const pg = L.polygon(pts, {renderer, weight:1.5});
-    pg.on('click', ()=>pg.bindPopup(popup(r)).openPopup());
+    pg.on('click', e=>aptClick(pg, r, e));
     pg.bindTooltip(r[C.name]);
     polys[i] = pg;
   }
@@ -347,6 +347,7 @@ map.on('moveend', useLoad);
 function useShow(){ const on=$('useOn').checked; on ? useLayer.addTo(map) : useLayer.remove(); $('useNote').style.display = on?'':'none'; useLoad(); }
 $('useOn').addEventListener('change', useShow);
 map.on('click', async e=>{                       // 용도지역을 켠 상태에서 빈 땅을 누르면 이름을 알려줌
+  if(Date.now() - __aptT < 400) return;          // 아파트를 누른 거면 아파트 정보가 우선
   if(!$('useOn').checked || map.getZoom() < 12) return;
   window.__vw = j=>{ try{
     const f = j.response.result.featureCollection.features;
@@ -380,6 +381,24 @@ function zoneShow(){
 }
 map.on('zoomend', zoneShow);
 
+// 아파트를 누르면 아파트 정보창이 먼저. 용도지역을 아직 모르면 그 자리 용도지역을 찾아 정보창 맨 아래에 붙임.
+let __aptT = 0;
+function aptClick(lyr, r, e){
+  __aptT = Date.now();
+  if(e && e.originalEvent) L.DomEvent.stopPropagation(e);
+  lyr.bindPopup(popup(r)).openPopup(e && e.latlng);
+  if(r[C.use]) return;
+  const cb = '__vwa'+Date.now();
+  window[cb] = j=>{ delete window[cb]; try{
+    const n = [...new Set(j.response.result.featureCollection.features.map(x=>x.properties.uname).filter(Boolean))].join(', ');
+    const el = document.getElementById('popUse'); if(el && n) el.innerHTML = '용도지역 <b>'+n+'</b>';
+  }catch(_){} };
+  const ll = (e && e.latlng) || L.latLng(r[C.lat], r[C.lon]);
+  const sc = document.createElement('script');
+  sc.src = 'https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&format=json&geometry=false&size=5&callback='+cb
+         + '&key='+VKEY+'&domain='+encodeURIComponent('아파트매치.com')+'&geomFilter=POINT('+ll.lng+' '+ll.lat+')';
+  sc.onload = sc.onerror = ()=>sc.remove(); document.head.appendChild(sc);
+}
 function popup(r){
   const year=+$('year').value, life=+$('life').value, rep=+$('rep').value;
   const x = calc(r, year, life, rep);
@@ -389,12 +408,13 @@ function popup(r){
   용적률 <b>${r[C.far]>0? r[C.far]+'%' : r[C.far]===0? '대장에 없음':'아직 안 받음'}</b> → 재건축 ${hard(r)?'<b style="color:#b71c1c">어려움(고밀)</b>':lowVal(r)?'<b style="color:#b71c1c">어려움(사업성 낮음)</b>':'여유 있음'}<br>
   대규모 수선 시작 ≈ <b>${r[C.by]+rep}</b>년<br>
   기능 한계 예상 ≈ <b>${x.endY}</b>년<br>
-  정비구역 <b>${r[C.rd]===1?'<span style="color:#1e88e5">정비구역 지정됨</span>':r[C.rd]===2?'<span style="color:#1e88e5">재정비촉진지구 안</span>':r[C.rd]===0?'해당 없음':'아직 안 받음'}</b>${r[C.use]?' · '+r[C.use]:''}<br>
+  정비구역 <b>${r[C.rd]===1?'<span style="color:#1e88e5">정비구역 지정됨</span>':r[C.rd]===2?'<span style="color:#1e88e5">재정비촉진지구 안</span>':r[C.rd]===0?'해당 없음':'아직 안 받음'}</b><br>
   주변 상권(500m) <b>${r[C.shop]>=0? r[C.shop].toLocaleString()+'개':'아직 모름'}</b><br>
   세대수 <b>${r[C.hh]? r[C.hh].toLocaleString()+'세대':'모름'}</b> · 연 회전율 <b>${turn(r)>=0? turn(r).toFixed(1)+'%':'계산 못 함'}</b><br>
   최근 3년 평당가 ${r[C.ppy]? r[C.ppy].toLocaleString()+'만원 (지역의 '+r[C.rel]+'%)':'거래 부족'} · 거래 ${r[C.vol]}건<br>
   ${year}년 단계: <b style="color:${S[x.stage].c}">${S[x.stage].t}</b><br>
-  위험 판정: <b style="color:${R[x.risk].c}">${R[x.risk].t}</b></div>`;
+  위험 판정: <b style="color:${R[x.risk].c}">${R[x.risk].t}</b><br>
+  <span id="popUse">${r[C.use]?'용도지역 <b>'+r[C.use]+'</b>':'용도지역 찾는 중…'}</span></div>`;
 }
 
 // 범례 줄마다 체크박스 — 끄면 그 등급 단지를 지도에서 숨김 (보기 방식마다 따로 기억)
