@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 추천은 어떻게 만들어지나 — 5단계 조건을 모두 통과한 종목</title>
+<meta name="description" content="오늘의 추천 페이지가 공포 국면·주도주·세력 매집·안전마진까지 5단계 조건을 어떻게 검증해 종목을 고르는지 쉽게 정리했습니다.">
+<meta name="google-adsense-account" content="ca-pub-7416290773673983">
+<link rel="canonical" href="https://kimddubuck.github.io/articles/how-today-pick-works.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:title" content="오늘의 추천은 어떻게 만들어지나 — 5단계 조건을 모두 통과한 종목">
+<meta property="og:description" content="오늘의 추천 페이지가 공포 국면·주도주·세력 매집·안전마진까지 5단계 조건을 어떻게 검증해 종목을 고르는지 쉽게 정리했습니다.">
+<meta property="og:url" content="https://kimddubuck.github.io/articles/how-today-pick-works.html">
+<style>
+  :root{ --bg:#f5efdf; --card:#faf6ec; --ink:#3d3529; --sub:#5a5142;
+         --mut:#8a7c63; --line:rgba(61,53,41,.14); --accent:#b0521e; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+       line-height:1.75;font-size:16px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 18px 60px}
+  header.site{display:flex;align-items:center;gap:8px;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
+  header.site a{color:var(--ink);text-decoration:none;font-weight:800;font-size:17px}
+  header.site .home{font-size:20px}
+  nav.crumb{font-size:13px;color:var(--mut);margin-bottom:14px}
+  nav.crumb a{color:var(--accent);text-decoration:none}
+  h1{font-size:26px;line-height:1.35;margin:6px 0 10px;letter-spacing:-.01em}
+  .meta{color:var(--mut);font-size:13px;margin-bottom:20px}
+  h2{font-size:19px;margin:30px 0 10px;padding-top:6px;letter-spacing:-.01em}
+  p{margin:0 0 14px;color:var(--sub)}
+  ul,ol{margin:0 0 16px;padding-left:20px;color:var(--sub)}
+  li{margin:5px 0}
+  b,strong{color:var(--ink)}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 26px}
+  .toc h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:700}
+  .toc a{color:var(--accent);text-decoration:none;font-size:14px}
+  .toc li{margin:4px 0}
+  .keybox{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+          border-radius:10px;padding:14px 18px;margin:22px 0}
+  .keybox b{color:var(--accent)}
+  .cta{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;
+       padding:16px 18px;margin:26px 0;text-decoration:none;color:var(--ink)}
+  .cta b{font-size:15px}
+  .cta span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+  .author{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+          border-radius:12px;padding:16px 18px;margin:34px 0 0}
+  .author .ic{font-size:26px}
+  .author .t{font-size:13px;color:var(--sub)}
+  .author .t b{display:block;color:var(--ink);margin-bottom:2px}
+  .cards{display:grid;gap:14px}
+  .pcard{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;
+         padding:18px 20px;text-decoration:none;color:var(--ink)}
+  .pcard .t{font-weight:800;font-size:17px;letter-spacing:-.01em}
+  .pcard .d{color:var(--sub);font-size:14px;margin-top:6px}
+  .pcard .dt{color:var(--mut);font-size:12px;margin-top:8px}
+  .tag{display:inline-block;font-size:11px;color:var(--accent);background:rgba(176,82,30,.08);
+       border-radius:20px;padding:2px 9px;margin-bottom:8px}
+  footer.site{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+              color:var(--mut);font-size:12px;line-height:1.7}
+  footer.site a{color:var(--mut)}
+  .disc{color:var(--mut);font-size:12px;margin-top:26px;padding-top:14px;border-top:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site"><span class="home">🏠</span><a href="/">kimddubuck</a>
+  <span style="color:var(--mut);font-weight:400;font-size:13px">· 데이터로 보는 주식·부동산</span></header>
+<nav class="crumb"><a href="/">홈</a> · <a href="/articles/">읽을거리</a> · 오늘의 추천은 어떻게 만들어지나 — 5단계 조건을 모두 통과한 종목</nav>
+<span class="tag">사이트 안내</span>
+<h1>오늘의 추천은 어떻게 만들어지나 — 5단계 조건을 모두 통과한 종목</h1>
+<div class="meta">2026-08-05 · 데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자</div>
+<div class="toc"><h3>목차</h3><ul><li><a href="#idea">'모든 조건을 통과한 종목만' 고릅니다</a></li><li><a href="#steps">5단계 조건 — 순서대로 걸러냅니다</a></li><li><a href="#accum">'세력 매집'을 어떻게 판단하나요?</a></li><li><a href="#margin">'안전마진'이 왜 중요한가요?</a></li><li><a href="#data">데이터는 어디서 오나요?</a></li></ul></div>
+<h2 id="idea">'모든 조건을 통과한 종목만' 고릅니다</h2>
+<p>오늘의 추천은 여러 조건을 <b>하나라도 통과하지 못하면 탈락</b>시키는 방식으로 종목을 고릅니다. 시험으로 치면 전 과목 합격이어야 통과인 셈입니다. 그래서 어떤 날은 추천이 여러 개, 어떤 날은 하나도 없을 수 있습니다.</p>
+<p>추천이 없는 날은 오류가 아니라 '오늘은 조건에 맞는 종목이 없다'는 정직한 결과입니다. 억지로 만들어내지 않는 것이 이 도구의 원칙입니다.</p>
+
+<h2 id="steps">5단계 조건 — 순서대로 걸러냅니다</h2>
+<ul><li><b>① 공포 국면인가</b> — 시장 신고가 비율이 낮은(얼어붙은) 국면에서만 추천을 계산합니다. 남들이 공포에 팔 때 강한 종목을 담는다는 전략입니다.</li><li><b>② 주도주인가</b> — 최근 3개월(63거래일) 우상향 상위 100종목 중, 시가총액 50위 이내의 강한 종목만 남깁니다.</li><li><b>③ 세력이 매집 중인가</b> — 외국인이나 기관이 <b>5일 이상 연속 순매수</b>이면서, 그 <b>누적 매수선이 우상향</b>인 종목입니다. 이 세 번째가 핵심 조건입니다.</li><li><b>④ 안전마진이 있는가</b> — 지금 가격이 큰손 추정 평단가보다 싸거나, 비싸도 아주 조금(+5% 이내)인 종목만. 큰손보다 훨씬 비싸게 따라 사지 않기 위해서입니다.</li></ul>
+<h2 id="accum">'세력 매집'을 어떻게 판단하나요?</h2>
+<p>단순히 '며칠 샀나'만 보지 않습니다. <b>외국인과 기관을 각자 따로</b> 봅니다. 외국인이 5일 연속 사면서 외국인 누적선이 우상향이면 '외국인 매집 성립', 기관도 마찬가지로 따로 판정합니다.</p>
+<p>왜 따로 볼까요? 기관이 열심히 사는데 외국인이 조금 팔았다는 이유로 합산선이 꺾여 억울하게 탈락하는 일을 막기 위해서입니다. <b>둘 중 하나라도 자기 힘으로 매집을 성립시키면</b> 통과입니다. 각자 책임 원칙이라고 부릅니다.</p>
+
+<h2 id="margin">'안전마진'이 왜 중요한가요?</h2>
+<p>아무리 좋은 종목도 <b>큰손보다 훨씬 비싸게 사면</b> 위험합니다. 큰손이 이익 실현으로 팔 때 뒤늦게 따라 산 개인만 물릴 수 있기 때문입니다. 그래서 '지금 가격이 큰손 평단 근처거나 그보다 싼가'를 마지막으로 확인합니다.</p>
+<p>이 사이트의 규칙은 명확합니다. <b>큰손 평단보다 싸면 아무리 싸도 OK</b>(쌀수록 안전), <b>비싸더라도 +5%까지만 허용</b>합니다. '수급이 붙는 종목' 중에서도 '아직 비싸지 않은' 종목을 고르는 것이죠.</p>
+
+<h2 id="data">데이터는 어디서 오나요?</h2>
+<p>모든 판단은 <b>키움증권 공식 API</b>에서 받은 실제 데이터로 이뤄집니다. 종가·시가총액·외국인·기관 수급 모두 증권사 정식 데이터이며, 수급은 <b>통합(KRX+NXT) 기준</b>이라 증권사 MTS 화면과 값이 맞습니다.</p>
+<p>추천된 종목은 그날 종가와 함께 기록되어, 나중에 '추천 후 실제로 얼마나 올랐나(성적표)'를 추적할 수 있습니다. 잘 맞았는지 못 맞았는지를 숨기지 않고 그대로 보여주기 위해서입니다.</p>
+<div class="keybox">한 줄 정리 — <b>오늘의 추천 = (공포 국면 → 주도주 → 세력 매집 → 안전마진) 조건을 모두 통과한 종목.</b> 조건에 맞는 종목이 없으면 억지로 만들지 않습니다. 투자 권유가 아니라 참고용 분석입니다.</div>
+
+<a class="cta" href="/stock-indicator/recommend.html"><b>📈 오늘의 추천 (주식 스캐너)</b><span>글에서 설명한 걸 직접 데이터로 확인해 보세요 →</span></a><a class="cta" href="/apt-scanner/"><b>🏢 아파트 스캐너 (부동산)</b><span>글에서 설명한 걸 직접 데이터로 확인해 보세요 →</span></a>
+<div class="author"><div class="ic">🧭</div><div class="t"><b>글쓴이</b>데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자. 공개된 데이터(전자공시·거래소·공공데이터)를 직접 모아 분석하고, 그 방법과 결과를 정리해 공유합니다.</div></div>
+<div class="disc">※ 이 글은 정보 제공을 위한 것이며 특정 종목·단지의 매매를 권유하지 않습니다. 투자·거래의 판단과 책임은 이용자 본인에게 있습니다.</div>
+<footer class="site">
+  <div><b>데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자</b></div>
+  <div>문의: <a href="mailto:insk1811@kakao.com">insk1811@kakao.com</a></div>
+  <div style="margin-top:8px">
+    본 사이트는 구글 애드센스 광고를 게재할 수 있으며, 구글 등 제3자는 쿠키로 맞춤 광고를 제공할 수 있습니다
+    (<a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">광고 설정</a>에서 해제 가능).
+    개인정보는 수집·저장하지 않습니다.
+  </div>
+  <div style="margin-top:6px">© 2026 kimddubuck.github.io · 정보 제공용이며 투자 판단과 책임은 이용자 본인에게 있습니다.</div>
+</footer>
+</div>
+</body>
+</html>

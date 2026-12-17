@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>읽을거리 — 주식·부동산 데이터 이야기</title>
+<meta name="description" content="주식과 부동산을 데이터로 읽는 법을 쉽게 정리한 글 모음.">
+<meta name="google-adsense-account" content="ca-pub-7416290773673983">
+<link rel="canonical" href="https://kimddubuck.github.io/articles/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:title" content="읽을거리 — 주식·부동산 데이터 이야기">
+<meta property="og:description" content="주식과 부동산을 데이터로 읽는 법을 쉽게 정리한 글 모음.">
+<meta property="og:url" content="https://kimddubuck.github.io/articles/">
+<style>
+  :root{ --bg:#f5efdf; --card:#faf6ec; --ink:#3d3529; --sub:#5a5142;
+         --mut:#8a7c63; --line:rgba(61,53,41,.14); --accent:#b0521e; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+       line-height:1.75;font-size:16px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 18px 60px}
+  header.site{display:flex;align-items:center;gap:8px;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
+  header.site a{color:var(--ink);text-decoration:none;font-weight:800;font-size:17px}
+  header.site .home{font-size:20px}
+  nav.crumb{font-size:13px;color:var(--mut);margin-bottom:14px}
+  nav.crumb a{color:var(--accent);text-decoration:none}
+  h1{font-size:26px;line-height:1.35;margin:6px 0 10px;letter-spacing:-.01em}
+  .meta{color:var(--mut);font-size:13px;margin-bottom:20px}
+  h2{font-size:19px;margin:30px 0 10px;padding-top:6px;letter-spacing:-.01em}
+  p{margin:0 0 14px;color:var(--sub)}
+  ul,ol{margin:0 0 16px;padding-left:20px;color:var(--sub)}
+  li{margin:5px 0}
+  b,strong{color:var(--ink)}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 26px}
+  .toc h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:700}
+  .toc a{color:var(--accent);text-decoration:none;font-size:14px}
+  .toc li{margin:4px 0}
+  .keybox{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+          border-radius:10px;padding:14px 18px;margin:22px 0}
+  .keybox b{color:var(--accent)}
+  .cta{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;
+       padding:16px 18px;margin:26px 0;text-decoration:none;color:var(--ink)}
+  .cta b{font-size:15px}
+  .cta span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+  .author{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+          border-radius:12px;padding:16px 18px;margin:34px 0 0}
+  .author .ic{font-size:26px}
+  .author .t{font-size:13px;color:var(--sub)}
+  .author .t b{display:block;color:var(--ink);margin-bottom:2px}
+  .cards{display:grid;gap:14px}
+  .pcard{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;
+         padding:18px 20px;text-decoration:none;color:var(--ink)}
+  .pcard .t{font-weight:800;font-size:17px;letter-spacing:-.01em}
+  .pcard .d{color:var(--sub);font-size:14px;margin-top:6px}
+  .pcard .dt{color:var(--mut);font-size:12px;margin-top:8px}
+  .tag{display:inline-block;font-size:11px;color:var(--accent);background:rgba(176,82,30,.08);
+       border-radius:20px;padding:2px 9px;margin-bottom:8px}
+  footer.site{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+              color:var(--mut);font-size:12px;line-height:1.7}
+  footer.site a{color:var(--mut)}
+  .disc{color:var(--mut);font-size:12px;margin-top:26px;padding-top:14px;border-top:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site"><span class="home">🏠</span><a href="/">kimddubuck</a>
+  <span style="color:var(--mut);font-weight:400;font-size:13px">· 데이터로 보는 주식·부동산</span></header>
+<nav class="crumb"><a href="/">홈</a> · 읽을거리</nav>
+<h1>읽을거리</h1>
+<div class="meta">주식과 부동산을 <b>데이터로 읽는 법</b>을 초보도 이해하기 쉽게 정리했어요.</div>
+<div class="cards"><a class="pcard" href="/articles/what-is-rs.html">
+      <span class="tag">주식 기초</span>
+      <div class="t">주식 RS(상대강도)란? 3개월 수익률로 강한 주식 찾는 법</div>
+      <div class="d">RS(상대강도)가 무엇인지, 왜 3개월 수익률로 재는지, 초보도 이해하기 쉽게 정리했습니다.</div>
+      <div class="dt">2026-07-31</div></a>
+<a class="pcard" href="/articles/fear-market.html">
+      <span class="tag">시장 읽기</span>
+      <div class="t">공포 국면 투자법 — 신고가/신저가 비율로 시장 온도 재기</div>
+      <div class="d">52주 신고가와 신저가 종목 수로 시장의 공포·과열을 재는 법, 그리고 공포 국면에서 어떻게 대응하는지 정리했습니다.</div>
+      <div class="dt">2026-07-31</div></a>
+<a class="pcard" href="/articles/supply-safety-margin.html">
+      <span class="tag">수급·밸류</span>
+      <div class="t">외국인·기관 수급 보는 법 — 큰손 평단가와 안전마진</div>
+      <div class="d">외국인·기관(큰손)의 매수 흐름과 추정 평단가, 그리고 '안전마진'으로 비싸게 사지 않는 법을 정리했습니다.</div>
+      <div class="dt">2026-07-31</div></a>
+<a class="pcard" href="/articles/leading-stock.html">
+      <span class="tag">주식 기초</span>
+      <div class="t">주도주란 무엇인가 — '꾸준히' 오르는 주식 고르는 법</div>
+      <div class="d">많이 오른 주식과 꾸준히 오르는 주식은 다릅니다. 주도주의 조건과 꾸준함(R²)이라는 지표를 쉽게 설명합니다.</div>
+      <div class="dt">2026-07-31</div></a>
+<a class="pcard" href="/articles/read-financials.html">
+      <span class="tag">주식 기초</span>
+      <div class="t">재무제표 초보 가이드 — 부채비율·ROE·유보율 쉽게 읽기</div>
+      <div class="d">매출·영업이익·순이익부터 부채비율, 유동비율, ROE, 유보율까지 — 종목을 고르기 전 꼭 봐야 할 재무 숫자를 쉽게 풀었습니다.</div>
+      <div class="dt">2026-07-31</div></a>
+<a class="pcard" href="/articles/apt-real-price.html">
+      <span class="tag">부동산 기초</span>
+      <div class="t">아파트 실거래가 보는 법 — 호가에 속지 않는 기준</div>
+      <div class="d">부동산 앱의 호가와 국토부 실거래가는 다릅니다. 실거래가를 어디서 어떻게 확인하고, 어떤 함정을 조심해야 하는지 정리했습니다.</div>
+      <div class="dt">2026-07-31</div></a>
+<a class="pcard" href="/articles/apt-compare.html">
+      <span class="tag">부동산 기초</span>
+      <div class="t">동급 단지 비교로 우리 아파트 적정가 가늠하기</div>
+      <div class="d">아파트가 비싼지 싼지는 혼자선 알 수 없습니다. 연식·세대수·입지가 비슷한 '동급 단지'와 비교하는 방법을 정리했습니다.</div>
+      <div class="dt">2026-07-31</div></a>
+<a class="pcard" href="/articles/apt-pyeong-price.html">
+      <span class="tag">부동산 기초</span>
+      <div class="t">전용면적과 평단가 이해하기 — 아파트 가격 비교의 기본기</div>
+      <div class="d">공급면적·전용면적의 차이, 평(3.3㎡)의 뜻, 그리고 평단가로 서로 다른 아파트를 공정하게 비교하는 법을 정리했습니다.</div>
+      <div class="dt">2026-07-31</div></a>
+<a class="pcard" href="/articles/how-leader-radar-works.html">
+      <span class="tag">사이트 안내</span>
+      <div class="t">주도주 레이더는 어떻게 만들어지나 — 키움 데이터로 강한 종목 찾는 원리</div>
+      <div class="d">주도주 레이더 페이지가 키움 공식 데이터로 어떤 원리를 거쳐 만들어지는지, 시가총액·우상향 점수·큰손 평단까지 쉽게 정리했습니다.</div>
+      <div class="dt">2026-08-05</div></a>
+<a class="pcard" href="/articles/how-supply-scanner-works.html">
+      <span class="tag">사이트 안내</span>
+      <div class="t">연속 순매수 스캐너는 어떻게 만들어지나 — 큰손이 사 모으는 종목 찾기</div>
+      <div class="d">연속 순매수 스캐너가 키움 데이터로 외국인·기관의 연속 매수 종목을 어떻게 발굴하고 검증하는지, 그 원리를 쉽게 정리했습니다.</div>
+      <div class="dt">2026-08-05</div></a>
+<a class="pcard" href="/articles/how-today-pick-works.html">
+      <span class="tag">사이트 안내</span>
+      <div class="t">오늘의 추천은 어떻게 만들어지나 — 5단계 조건을 모두 통과한 종목</div>
+      <div class="d">오늘의 추천 페이지가 공포 국면·주도주·세력 매집·안전마진까지 5단계 조건을 어떻게 검증해 종목을 고르는지 쉽게 정리했습니다.</div>
+      <div class="dt">2026-08-05</div></a>
+</div>
+<h2 style="margin-top:34px">직접 써보는 도구</h2>
+<div class="cards"><a class="pcard" href="/stock-indicator/recommend.html"><div class="t">📈 오늘의 추천 (주식 스캐너)</div><div class="d">데이터를 직접 눌러보며 확인하는 도구</div></a><a class="pcard" href="/apt-scanner/"><div class="t">🏢 아파트 스캐너 (부동산)</div><div class="d">데이터를 직접 눌러보며 확인하는 도구</div></a></div>
+<footer class="site">
+  <div><b>데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자</b></div>
+  <div>문의: <a href="mailto:insk1811@kakao.com">insk1811@kakao.com</a></div>
+  <div style="margin-top:8px">
+    본 사이트는 구글 애드센스 광고를 게재할 수 있으며, 구글 등 제3자는 쿠키로 맞춤 광고를 제공할 수 있습니다
+    (<a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">광고 설정</a>에서 해제 가능).
+    개인정보는 수집·저장하지 않습니다.
+  </div>
+  <div style="margin-top:6px">© 2026 kimddubuck.github.io · 정보 제공용이며 투자 판단과 책임은 이용자 본인에게 있습니다.</div>
+</footer>
+</div>
+</body>
+</html>

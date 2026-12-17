@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주도주 레이더는 어떻게 만들어지나 — 키움 데이터로 강한 종목 찾는 원리</title>
+<meta name="description" content="주도주 레이더 페이지가 키움 공식 데이터로 어떤 원리를 거쳐 만들어지는지, 시가총액·우상향 점수·큰손 평단까지 쉽게 정리했습니다.">
+<meta name="google-adsense-account" content="ca-pub-7416290773673983">
+<link rel="canonical" href="https://kimddubuck.github.io/articles/how-leader-radar-works.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:title" content="주도주 레이더는 어떻게 만들어지나 — 키움 데이터로 강한 종목 찾는 원리">
+<meta property="og:description" content="주도주 레이더 페이지가 키움 공식 데이터로 어떤 원리를 거쳐 만들어지는지, 시가총액·우상향 점수·큰손 평단까지 쉽게 정리했습니다.">
+<meta property="og:url" content="https://kimddubuck.github.io/articles/how-leader-radar-works.html">
+<style>
+  :root{ --bg:#f5efdf; --card:#faf6ec; --ink:#3d3529; --sub:#5a5142;
+         --mut:#8a7c63; --line:rgba(61,53,41,.14); --accent:#b0521e; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+       line-height:1.75;font-size:16px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 18px 60px}
+  header.site{display:flex;align-items:center;gap:8px;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
+  header.site a{color:var(--ink);text-decoration:none;font-weight:800;font-size:17px}
+  header.site .home{font-size:20px}
+  nav.crumb{font-size:13px;color:var(--mut);margin-bottom:14px}
+  nav.crumb a{color:var(--accent);text-decoration:none}
+  h1{font-size:26px;line-height:1.35;margin:6px 0 10px;letter-spacing:-.01em}
+  .meta{color:var(--mut);font-size:13px;margin-bottom:20px}
+  h2{font-size:19px;margin:30px 0 10px;padding-top:6px;letter-spacing:-.01em}
+  p{margin:0 0 14px;color:var(--sub)}
+  ul,ol{margin:0 0 16px;padding-left:20px;color:var(--sub)}
+  li{margin:5px 0}
+  b,strong{color:var(--ink)}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 26px}
+  .toc h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:700}
+  .toc a{color:var(--accent);text-decoration:none;font-size:14px}
+  .toc li{margin:4px 0}
+  .keybox{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+          border-radius:10px;padding:14px 18px;margin:22px 0}
+  .keybox b{color:var(--accent)}
+  .cta{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;
+       padding:16px 18px;margin:26px 0;text-decoration:none;color:var(--ink)}
+  .cta b{font-size:15px}
+  .cta span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+  .author{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+          border-radius:12px;padding:16px 18px;margin:34px 0 0}
+  .author .ic{font-size:26px}
+  .author .t{font-size:13px;color:var(--sub)}
+  .author .t b{display:block;color:var(--ink);margin-bottom:2px}
+  .cards{display:grid;gap:14px}
+  .pcard{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;
+         padding:18px 20px;text-decoration:none;color:var(--ink)}
+  .pcard .t{font-weight:800;font-size:17px;letter-spacing:-.01em}
+  .pcard .d{color:var(--sub);font-size:14px;margin-top:6px}
+  .pcard .dt{color:var(--mut);font-size:12px;margin-top:8px}
+  .tag{display:inline-block;font-size:11px;color:var(--accent);background:rgba(176,82,30,.08);
+       border-radius:20px;padding:2px 9px;margin-bottom:8px}
+  footer.site{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+              color:var(--mut);font-size:12px;line-height:1.7}
+  footer.site a{color:var(--mut)}
+  .disc{color:var(--mut);font-size:12px;margin-top:26px;padding-top:14px;border-top:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site"><span class="home">🏠</span><a href="/">kimddubuck</a>
+  <span style="color:var(--mut);font-weight:400;font-size:13px">· 데이터로 보는 주식·부동산</span></header>
+<nav class="crumb"><a href="/">홈</a> · <a href="/articles/">읽을거리</a> · 주도주 레이더는 어떻게 만들어지나 — 키움 데이터로 강한 종목 찾는 원리</nav>
+<span class="tag">사이트 안내</span>
+<h1>주도주 레이더는 어떻게 만들어지나 — 키움 데이터로 강한 종목 찾는 원리</h1>
+<div class="meta">2026-08-05 · 데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자</div>
+<div class="toc"><h3>목차</h3><ul><li><a href="#source">어떤 데이터로 만드나요?</a></li><li><a href="#step">만들어지는 순서 — 3단계</a></li><li><a href="#score">'우상향 점수'는 어떻게 계산하나요?</a></li><li><a href="#exchange">수급 숫자는 통합(KRX+NXT) 기준입니다</a></li><li><a href="#update">언제 갱신되나요?</a></li></ul></div>
+<h2 id="source">어떤 데이터로 만드나요?</h2>
+<p>주도주 레이더는 <b>키움증권 공식 REST API</b>에서 받은 실제 시세 데이터로 만듭니다. 개인이 임의로 지어낸 값이 아니라, 증권사가 제공하는 정식 데이터라는 뜻입니다. 크게 세 가지를 받아옵니다.</p>
+<p>① <b>시가총액 순위</b>(어떤 종목이 큰가), ② <b>일별 종가</b>(3개월간 얼마나 올랐나), ③ <b>외국인·기관 순매수</b>(큰손이 사 모으는가)입니다. 이 세 재료를 조합해 '강하고 꾸준히 오르며 큰손이 사는 종목'을 추려냅니다.</p>
+
+<h2 id="step">만들어지는 순서 — 3단계</h2>
+<ul><li><b>① 후보 추리기</b> — 시가총액 상위 200종목을 먼저 뽑습니다. 시장을 이끄는 건 대개 덩치 있는 종목이라, 잡주를 걸러내는 첫 단추입니다.</li><li><b>② 점수 매기기</b> — 후보 200종목의 최근 3개월(약 63거래일) 흐름에 점수를 매깁니다. 점수 = <b>수익률 × 꾸준함(R²)</b>. '많이 그리고 반듯하게' 오른 종목이 상위에 옵니다.</li><li><b>③ 큰손 평단 붙이기</b> — 상위 종목마다 외국인·기관이 대략 얼마에 샀는지(추정 평단가)를 계산해 함께 보여줍니다. 지금 가격이 큰손 평단보다 싼지 비싼지 한눈에 보이도록요.</li></ul>
+<h2 id="score">'우상향 점수'는 어떻게 계산하나요?</h2>
+<p>주가 3개월 흐름에 <b>자를 대고 직선을 그어</b> 두 가지를 잽니다. 하나는 '얼마나 가파르게 올랐나'(수익률), 다른 하나는 '그 직선에 실제 주가가 얼마나 붙어 있나'(R², 꾸준함)입니다.</p>
+<p>R²는 0~1 사이 값으로, 1에 가까울수록 에스컬레이터처럼 반듯하게, 0에 가까울수록 롤러코스터처럼 요동친 것입니다. 한 번 확 튀었다 폭락한 종목은 R²가 낮아 자동으로 걸러집니다. 그래서 <b>수익률 × R²</b>로 점수를 매기면 '많이 그리고 꾸준히' 오른 진짜 주도주가 위로 올라옵니다.</p>
+
+<h2 id="exchange">수급 숫자는 통합(KRX+NXT) 기준입니다</h2>
+<p>2024년부터 국내 주식은 기존 <b>한국거래소(KRX)</b> 외에 <b>넥스트레이드(NXT)</b>라는 대체 거래소에서도 거래됩니다. 그래서 외국인·기관 순매수도 두 거래소를 <b>합친 통합값</b>으로 봐야 실제 매매 흐름과 일치합니다.</p>
+<p>이 사이트는 큰손 수급을 <b>통합(KRX+NXT) 기준</b>으로 받아옵니다. 증권사 MTS(모바일 트레이딩) 화면에서 보이는 '통합' 수급 숫자와 같은 기준이라, 화면 값을 직접 비교하기 편합니다.</p>
+
+<h2 id="update">언제 갱신되나요?</h2>
+<p>주도주 <b>명단</b>은 매일 아침(장 시작 전)에 한 번 새로 뽑습니다. 그날 어떤 종목이 주도주인지가 이때 정해집니다. 장중(9:00~15:30)에는 <b>명단은 그대로 두고 현재가만</b> 5분마다 갱신됩니다.</p>
+<p>즉 '오늘의 주도주가 누구인가'는 아침에 정해지고, 장중에는 그 종목들의 가격이 실시간으로 따라 움직이는 구조입니다.</p>
+<div class="keybox">한 줄 정리 — <b>주도주 레이더 = 키움 공식 데이터로 (시총 상위 → 우상향 점수 → 큰손 평단) 3단계를 거쳐 만든 강한 종목 지도.</b> 수급은 통합(KRX+NXT) 기준이라 MTS와 값이 맞습니다.</div>
+
+<a class="cta" href="/stock-indicator/recommend.html"><b>📈 오늘의 추천 (주식 스캐너)</b><span>글에서 설명한 걸 직접 데이터로 확인해 보세요 →</span></a><a class="cta" href="/apt-scanner/"><b>🏢 아파트 스캐너 (부동산)</b><span>글에서 설명한 걸 직접 데이터로 확인해 보세요 →</span></a>
+<div class="author"><div class="ic">🧭</div><div class="t"><b>글쓴이</b>데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자. 공개된 데이터(전자공시·거래소·공공데이터)를 직접 모아 분석하고, 그 방법과 결과를 정리해 공유합니다.</div></div>
+<div class="disc">※ 이 글은 정보 제공을 위한 것이며 특정 종목·단지의 매매를 권유하지 않습니다. 투자·거래의 판단과 책임은 이용자 본인에게 있습니다.</div>
+<footer class="site">
+  <div><b>데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자</b></div>
+  <div>문의: <a href="mailto:insk1811@kakao.com">insk1811@kakao.com</a></div>
+  <div style="margin-top:8px">
+    본 사이트는 구글 애드센스 광고를 게재할 수 있으며, 구글 등 제3자는 쿠키로 맞춤 광고를 제공할 수 있습니다
+    (<a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">광고 설정</a>에서 해제 가능).
+    개인정보는 수집·저장하지 않습니다.
+  </div>
+  <div style="margin-top:6px">© 2026 kimddubuck.github.io · 정보 제공용이며 투자 판단과 책임은 이용자 본인에게 있습니다.</div>
+</footer>
+</div>
+</body>
+</html>

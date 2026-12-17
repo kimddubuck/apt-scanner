@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연속 순매수 스캐너는 어떻게 만들어지나 — 큰손이 사 모으는 종목 찾기</title>
+<meta name="description" content="연속 순매수 스캐너가 키움 데이터로 외국인·기관의 연속 매수 종목을 어떻게 발굴하고 검증하는지, 그 원리를 쉽게 정리했습니다.">
+<meta name="google-adsense-account" content="ca-pub-7416290773673983">
+<link rel="canonical" href="https://kimddubuck.github.io/articles/how-supply-scanner-works.html">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:title" content="연속 순매수 스캐너는 어떻게 만들어지나 — 큰손이 사 모으는 종목 찾기">
+<meta property="og:description" content="연속 순매수 스캐너가 키움 데이터로 외국인·기관의 연속 매수 종목을 어떻게 발굴하고 검증하는지, 그 원리를 쉽게 정리했습니다.">
+<meta property="og:url" content="https://kimddubuck.github.io/articles/how-supply-scanner-works.html">
+<style>
+  :root{ --bg:#f5efdf; --card:#faf6ec; --ink:#3d3529; --sub:#5a5142;
+         --mut:#8a7c63; --line:rgba(61,53,41,.14); --accent:#b0521e; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+       line-height:1.75;font-size:16px;-webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 18px 60px}
+  header.site{display:flex;align-items:center;gap:8px;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:22px}
+  header.site a{color:var(--ink);text-decoration:none;font-weight:800;font-size:17px}
+  header.site .home{font-size:20px}
+  nav.crumb{font-size:13px;color:var(--mut);margin-bottom:14px}
+  nav.crumb a{color:var(--accent);text-decoration:none}
+  h1{font-size:26px;line-height:1.35;margin:6px 0 10px;letter-spacing:-.01em}
+  .meta{color:var(--mut);font-size:13px;margin-bottom:20px}
+  h2{font-size:19px;margin:30px 0 10px;padding-top:6px;letter-spacing:-.01em}
+  p{margin:0 0 14px;color:var(--sub)}
+  ul,ol{margin:0 0 16px;padding-left:20px;color:var(--sub)}
+  li{margin:5px 0}
+  b,strong{color:var(--ink)}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 26px}
+  .toc h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:700}
+  .toc a{color:var(--accent);text-decoration:none;font-size:14px}
+  .toc li{margin:4px 0}
+  .keybox{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+          border-radius:10px;padding:14px 18px;margin:22px 0}
+  .keybox b{color:var(--accent)}
+  .cta{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;
+       padding:16px 18px;margin:26px 0;text-decoration:none;color:var(--ink)}
+  .cta b{font-size:15px}
+  .cta span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+  .author{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+          border-radius:12px;padding:16px 18px;margin:34px 0 0}
+  .author .ic{font-size:26px}
+  .author .t{font-size:13px;color:var(--sub)}
+  .author .t b{display:block;color:var(--ink);margin-bottom:2px}
+  .cards{display:grid;gap:14px}
+  .pcard{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;
+         padding:18px 20px;text-decoration:none;color:var(--ink)}
+  .pcard .t{font-weight:800;font-size:17px;letter-spacing:-.01em}
+  .pcard .d{color:var(--sub);font-size:14px;margin-top:6px}
+  .pcard .dt{color:var(--mut);font-size:12px;margin-top:8px}
+  .tag{display:inline-block;font-size:11px;color:var(--accent);background:rgba(176,82,30,.08);
+       border-radius:20px;padding:2px 9px;margin-bottom:8px}
+  footer.site{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+              color:var(--mut);font-size:12px;line-height:1.7}
+  footer.site a{color:var(--mut)}
+  .disc{color:var(--mut);font-size:12px;margin-top:26px;padding-top:14px;border-top:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site"><span class="home">🏠</span><a href="/">kimddubuck</a>
+  <span style="color:var(--mut);font-weight:400;font-size:13px">· 데이터로 보는 주식·부동산</span></header>
+<nav class="crumb"><a href="/">홈</a> · <a href="/articles/">읽을거리</a> · 연속 순매수 스캐너는 어떻게 만들어지나 — 큰손이 사 모으는 종목 찾기</nav>
+<span class="tag">사이트 안내</span>
+<h1>연속 순매수 스캐너는 어떻게 만들어지나 — 큰손이 사 모으는 종목 찾기</h1>
+<div class="meta">2026-08-05 · 데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자</div>
+<div class="toc"><h3>목차</h3><ul><li><a href="#what">이 페이지는 무엇을 찾나요?</a></li><li><a href="#step">만들어지는 순서 — 발굴 후 정밀 확인</a></li><li><a href="#exchange">발굴부터 확인까지 통합(KRX+NXT) 기준</a></li><li><a href="#caution">연속 매수, 이렇게 해석하세요</a></li></ul></div>
+<h2 id="what">이 페이지는 무엇을 찾나요?</h2>
+<p>연속 순매수 스캐너는 <b>외국인이나 기관(큰손)이 며칠 연속으로 사 모으고 있는 종목</b>을 찾아줍니다. 하루 반짝 사는 것이 아니라, 여러 날에 걸쳐 꾸준히 매수하는 흐름은 '무언가 준비되고 있다'는 신호일 수 있기 때문입니다.</p>
+<p><b>5일 이상 연속 순매수</b>면 '🔥 합격', <b>3~4일</b>이면 '🌡️ 예열 중'으로 표시합니다. 예열 중은 곧 합격 기준에 닿을 수 있는 관찰 대상이라는 뜻입니다.</p>
+
+<h2 id="step">만들어지는 순서 — 발굴 후 정밀 확인</h2>
+<ul><li><b>① 후보 발굴</b> — 키움 API로 최근 며칠간 '외국인·기관 순매수 상위 명단'에 오른 종목을 모읍니다. 시장에서 큰손이 크게 사들인 종목들을 1차로 그물에 담는 단계입니다.</li><li><b>② 정밀 확인</b> — 후보 종목마다 과거 100거래일 데이터를 다시 받아, '실제로 며칠 연속 순매수인지'를 한 종목씩 정확히 셉니다. 1차 그물은 대략, 2차 확인은 정밀하게입니다.</li></ul><p>이렇게 두 단계로 나누는 이유는, 전 종목을 매번 정밀 조사하면 너무 오래 걸리기 때문입니다. 큰손이 크게 산 종목만 후보로 좁힌 뒤 그것만 정밀 확인하면, 빠르면서도 정확합니다.</p>
+
+<h2 id="exchange">발굴부터 확인까지 통합(KRX+NXT) 기준</h2>
+<p>국내 주식은 <b>한국거래소(KRX)</b>와 <b>넥스트레이드(NXT)</b> 두 곳에서 거래됩니다. 어느 한쪽만 보면 큰손의 매수를 절반만 보는 셈이라, 연속일수가 실제보다 짧게 나올 수 있습니다.</p>
+<p>그래서 이 스캐너는 <b>후보 발굴과 정밀 확인 모두 통합(KRX+NXT) 기준</b>으로 봅니다. 예를 들어 어떤 종목이 KRX에서는 매수가 하루 끊긴 것처럼 보여도, NXT까지 합치면 연속 매수가 이어지는 경우가 있습니다. 통합으로 봐야 진짜 매집 흐름을 놓치지 않습니다.</p>
+
+<h2 id="caution">연속 매수, 이렇게 해석하세요</h2>
+<p>연속 순매수가 길다고 해서 무조건 '지금 사라'는 신호는 아닙니다. 큰손도 손해를 볼 수 있고, 이미 많이 오른 뒤 사들이는 경우도 있습니다. <b>연속일수는 '관심 있게 지켜볼 종목'을 좁히는 도구</b>이지, 매수 버튼이 아닙니다.</p>
+<p>함께 보면 좋은 것은 '<b>누적 순매수선이 우상향인가</b>'(꾸준히 쌓이는가), 그리고 '<b>지금 가격이 큰손 평단보다 싼가</b>'(비싸게 따라 사는 건 아닌가)입니다. 연속일수·누적선·평단을 함께 보면 신뢰도가 올라갑니다.</p>
+<div class="keybox">한 줄 정리 — <b>연속 순매수 스캐너 = 큰손이 꾸준히 사 모으는 종목을 (발굴 → 정밀 확인) 2단계로 찾는 도구.</b> 통합(KRX+NXT) 기준이라 매집 흐름을 놓치지 않습니다. 단, 연속일수는 관심 신호일 뿐 매수 권유가 아닙니다.</div>
+
+<a class="cta" href="/stock-indicator/recommend.html"><b>📈 오늘의 추천 (주식 스캐너)</b><span>글에서 설명한 걸 직접 데이터로 확인해 보세요 →</span></a><a class="cta" href="/apt-scanner/"><b>🏢 아파트 스캐너 (부동산)</b><span>글에서 설명한 걸 직접 데이터로 확인해 보세요 →</span></a>
+<div class="author"><div class="ic">🧭</div><div class="t"><b>글쓴이</b>데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자. 공개된 데이터(전자공시·거래소·공공데이터)를 직접 모아 분석하고, 그 방법과 결과를 정리해 공유합니다.</div></div>
+<div class="disc">※ 이 글은 정보 제공을 위한 것이며 특정 종목·단지의 매매를 권유하지 않습니다. 투자·거래의 판단과 책임은 이용자 본인에게 있습니다.</div>
+<footer class="site">
+  <div><b>데이터로 국내 주식·부동산을 직접 분석하는 개인 투자자</b></div>
+  <div>문의: <a href="mailto:insk1811@kakao.com">insk1811@kakao.com</a></div>
+  <div style="margin-top:8px">
+    본 사이트는 구글 애드센스 광고를 게재할 수 있으며, 구글 등 제3자는 쿠키로 맞춤 광고를 제공할 수 있습니다
+    (<a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">광고 설정</a>에서 해제 가능).
+    개인정보는 수집·저장하지 않습니다.
+  </div>
+  <div style="margin-top:6px">© 2026 kimddubuck.github.io · 정보 제공용이며 투자 판단과 책임은 이용자 본인에게 있습니다.</div>
+</footer>
+</div>
+</body>
+</html>

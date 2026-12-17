@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="google-site-verification" content="-nzHjVMJNqObIZlEldU7Dc4mer44sRvFGPOzHuqFUUw" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>김상필의 데이터 도구 — 부동산·주식 공공데이터 분석 무료 서비스</title>
+
+<meta name="description" content="공공데이터를 직접 수집·분석해 만든 무료 도구 모음입니다. 국토교통부 실거래가로 저평가 아파트를 찾는 부동산 스캐너, 키움증권·DART 자료로 주도주를 추리는 주식 스캐너 등을 제공합니다.">
+<meta name="keywords" content="공공데이터 분석, 아파트 실거래가, 저평가 아파트, 주식 스캐너, 상대강도, 부동산 데이터, 무료 분석 도구">
+<meta name="author" content="김상필">
+<meta name="google-adsense-account" content="ca-pub-7416290773673983">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kimddubuck.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="김상필의 데이터 도구">
+<meta property="og:title" content="김상필의 데이터 도구 — 공공데이터로 만든 무료 분석 서비스">
+<meta property="og:description" content="국토교통부 실거래가, 키움증권 시세, DART 공시를 직접 수집해 분석하는 개인 제작 무료 도구 모음.">
+<meta property="og:url" content="https://kimddubuck.github.io/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+
+<!-- 구글 애드센스 소유권 확인 및 광고 -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7416290773673983" crossorigin="anonymous"></script>
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --ink:#16202E;        /* 본문·제목 */
+    --paper:#F4F5F7;      /* 배경 */
+    --card:#FFFFFF;
+    --line:#E4E7EC;
+    --soft:#5B6675;       /* 보조 텍스트 */
+    --gold:#C8901E;       /* 강조 */
+    --gold-bg:#FBF2DA;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} *{animation:none!important;transition:none!important} }
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--gold)}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+  .wrap{max-width:940px;margin:0 auto;padding:0 20px}
+
+  /* ── 머리말 ── */
+  header{padding:64px 0 0}
+  .eyebrow{
+    font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--gold);font-weight:600;
+  }
+  h1{
+    margin:14px 0 0;font-size:clamp(30px,6.2vw,52px);font-weight:800;
+    letter-spacing:-.035em;line-height:1.12;
+  }
+  h1 em{font-style:normal;color:var(--gold)}
+  .lede{margin:16px 0 0;font-size:clamp(15px,2.2vw,18px);color:var(--soft);max-width:46em}
+
+  /* ── 서명 요소: 눈금자 ──
+     이 사이트의 도구들은 전부 '재는 도구'라서, 계측 눈금을 상징으로 씀 */
+  .rule{display:flex;align-items:flex-end;gap:5px;height:34px;margin:32px 0 0}
+  .rule i{display:block;width:1.5px;background:var(--ink);opacity:.16;border-radius:1px}
+  .rule i.t{opacity:.55;background:var(--gold)}
+
+  /* ── 도구 카드 ── */
+  .tools{margin:44px 0 0;display:grid;gap:14px}
+  .tool{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:22px 22px 20px;text-decoration:none;color:inherit;display:block;
+    transition:border-color .15s, transform .15s;
+  }
+  .tool:hover{border-color:#CBD3DD;transform:translateY(-2px)}
+  .tool .meta{font-family:var(--mono);font-size:11px;color:var(--soft);letter-spacing:.04em}
+  .tool h2{margin:8px 0 0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .tool p{margin:8px 0 0;font-size:14.5px;color:var(--soft)}
+  .tool .go{margin-top:14px;display:inline-block;font-size:13px;font-weight:700;color:var(--gold)}
+  .tool.soon{opacity:.62;pointer-events:none}
+
+  /* ── 본문 글 ── */
+  article{margin:56px 0 0;padding:36px 0 0;border-top:1px solid var(--line)}
+  article h2{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:34px 0 10px}
+  article h2:first-child{margin-top:0}
+  article p{margin:11px 0;color:var(--soft);font-size:15px}
+  article strong{color:var(--ink)}
+  article ul{margin:11px 0;padding-left:19px;color:var(--soft);font-size:15px}
+  article li{margin:7px 0}
+
+  /* ── 광고 ── */
+  .adbox{margin:44px 0 0;padding-top:20px;border-top:1px solid var(--line);text-align:center}
+  .adlabel{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#B6BDC7;margin-bottom:8px}
+  .adslot{min-height:280px;background:#EDF0F3;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .adslot ins{width:100%}
+
+  /* ── 꼬리말 ── */
+  footer{margin:52px 0 0;padding:22px 0 56px;border-top:1px solid var(--line);text-align:center}
+  .flinks{font-size:13.5px;font-weight:700}
+  .flinks a{color:var(--ink);text-decoration:none;padding:0 9px}
+  .flinks a:hover{color:var(--gold)}
+  .flinks span{color:#CBD3DD}
+  .fnote{margin-top:12px;font-size:12.5px;color:#9AA3AF;line-height:1.7}
+
+  @media(max-width:640px){
+    header{padding-top:44px}
+    .rule{height:26px;gap:4px}
+    .tools{margin-top:34px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">공공데이터로 만든 도구</div>
+    <h1>숫자를 <em>재는</em> 도구를<br>직접 만들어 씁니다.</h1>
+    <p class="lede">
+      정부와 증권사가 공개한 데이터를 그대로 받아, 궁금한 것을 직접 계산해 보는 개인 제작 무료 서비스입니다.
+      회원가입도 결제도 없습니다.
+    </p>
+    <!-- 눈금자: 이 사이트의 상징 -->
+    <div class="rule" aria-hidden="true"></div>
+  </header>
+
+  <section class="tools">
+    <a class="tool" href="/apt-scanner/">
+      <div class="meta">국토교통부 실거래가 · 2015 – 2026 · 전국 156개 시·군·구</div>
+      <h2>부동산 저평가 스캐너</h2>
+      <p>과거엔 값이 나란히 움직였는데 지금 혼자 뒤처진 아파트를 찾습니다. 같은 급으로 묶인 단지들의
+        11년치 월별 시세를 한 차트에 겹쳐 보여 줍니다.</p>
+      <span class="go">열기 →</span>
+    </a>
+
+    <a class="tool" href="/stock-indicator/recommend.html">
+      <div class="meta">키움증권 시세 · 금융감독원 DART · 준실시간</div>
+      <h2>오늘의 추천 — 주식 스캐너</h2>
+      <p>상대강도가 높은 주도주 가운데 외국인·기관 수급이 함께 들어오고 재무가 튼튼한 종목을 추려 냅니다.
+        PER·PBR·적정주가와 3년 실적 추세를 카드 한 장에 정리했습니다.</p>
+      <span class="go">열기 →</span>
+    </a>
+
+    <a class="tool" href="/articles/">
+      <div class="meta">데이터로 읽는 주식·부동산 · 정보성 글 모음</div>
+      <h2>📖 읽을거리</h2>
+      <p>RS(상대강도)·공포 국면·수급과 안전마진, 아파트 실거래가·평단가 보는 법까지 —
+        도구에 담긴 개념을 초보도 이해하기 쉽게 풀어 정리한 글들입니다.</p>
+      <span class="go">글 보러 가기 →</span>
+    </a>
+
+  </section>
+
+  <article>
+    <h2>이 사이트는 무엇인가요</h2>
+    <p>정부와 공공기관은 아파트 실거래가, 기업 공시, 통계 같은 방대한 자료를 누구나 쓸 수 있게 공개하고 있습니다.
+      다만 그 자료는 대개 표와 숫자의 형태여서, 실제로 궁금한 질문에 답하려면 직접 모으고 계산해야 합니다.
+      <strong>"우리 아파트는 비슷한 단지들에 비해 싼 편인가?"</strong>,
+      <strong>"지금 오르는 종목 중에 재무까지 튼튼한 곳은 어디인가?"</strong> 같은 질문이 그렇습니다.</p>
+    <p>이 사이트에 모인 도구들은 그런 질문에 답해 보려고 개인적으로 만든 것입니다.
+      공개된 데이터를 매일 받아 저장하고, 정해진 기준으로 계산한 뒤, 차트와 목록으로 보여 줍니다.
+      전문 기관의 서비스가 아니라 한 사람이 필요해서 만든 도구이며, 그래서 무료로 열어 두었습니다.</p>
+
+    <h2>데이터는 어디서 오나요</h2>
+    <ul>
+      <li><strong>아파트 실거래가</strong> — 국토교통부가 공공데이터포털(data.go.kr)을 통해 제공하는
+        「아파트매매 실거래가 상세 자료」 오픈 API. 공공누리 제1유형(출처표시) 조건으로 이용합니다.</li>
+      <li><strong>주식 시세·투자지표</strong> — 키움증권 REST API</li>
+      <li><strong>재무제표·공시</strong> — 금융감독원 전자공시시스템(DART)</li>
+      <li><strong>추정 실적·목표주가</strong> — 네이버 금융 공개 자료</li>
+    </ul>
+    <p>모든 자료는 원 제공처의 갱신 주기를 따릅니다. 특히 부동산 실거래가는 계약 후 신고까지 최대 30일이 걸리므로,
+      가장 최근 한두 달치는 실제보다 적게 집계될 수 있습니다.</p>
+
+    <h2>어떤 방식으로 계산하나요</h2>
+    <p>도구마다 판단 기준을 미리 정해 두고, 그 기준을 사이트 안에 그대로 적어 두었습니다.
+      예를 들어 부동산 스캐너는 <strong>평수가 서로 ±18% 이내</strong>이고,
+      <strong>일정 기간 가격 수준이 ±10% 이내</strong>이며,
+      <strong>그 기간 두 단지의 가격 비율이 크게 흔들리지 않은</strong> 경우에만 '같은 급'으로 묶습니다.
+      기준을 숨기지 않는 이유는, 결과를 그대로 믿기보다 <em>왜 그런 결과가 나왔는지</em> 따져 볼 수 있어야
+      정보로서 쓸모가 있다고 보기 때문입니다.</p>
+    <p>각 도구의 상세한 계산 방식과 자주 묻는 질문은 해당 페이지 하단에 정리해 두었습니다.</p>
+
+    <h2>꼭 읽어 주세요</h2>
+    <p>여기 있는 도구들은 <strong>정보 제공을 위한 참고 자료</strong>이며, 투자자문업 등록 서비스가 아닙니다.
+      특정 아파트나 종목의 매수·매도를 권유하지 않으며, 미래 가격을 예측하지도 않습니다.
+      계산 결과에는 데이터에 드러나지 않는 사정(재건축 가능 여부, 학군 변화, 개발 계획, 기업 내부 사정 등)이
+      반영되지 않습니다. 최종 판단과 그 결과에 대한 책임은 이용자 본인에게 있습니다.</p>
+    <p>데이터 수집·가공 과정에서 오류가 있을 수 있으며, 정확성과 완전성을 보장하지 않습니다.
+      중요한 결정 전에는 반드시 원 출처
+      (<a href="https://rt.molit.go.kr" target="_blank" rel="noopener">국토교통부 실거래가 공개시스템</a>,
+      <a href="https://dart.fss.or.kr" target="_blank" rel="noopener">전자공시시스템</a>)에서 직접 확인하시기 바랍니다.</p>
+
+    <h2 id="about">만든 사람</h2>
+    <p>개발을 업으로 하지 않는 개인이 필요에 의해 만들고 혼자 운영하고 있습니다.
+      광고 수익 외에 어떤 대가도 받지 않으며, 특정 업체·단지·종목을 홍보하지 않습니다.
+      기능 제안이나 오류 제보는 언제든 환영합니다.</p>
+
+    <h2 id="privacy">개인정보처리방침</h2>
+    <p>본 사이트는 <strong>회원가입 기능이 없으며 이용자의 개인정보를 수집·저장하지 않습니다.</strong>
+      이름, 연락처, 이메일 등 어떠한 식별 정보도 요구하지 않습니다.</p>
+    <ul>
+      <li><strong>브라우저 저장소</strong> — 화면 설정값 등 최소한의 정보를 이용자의 브라우저(localStorage)에만
+        저장합니다. 서버로 전송되지 않으며, 브라우저 데이터를 지우면 함께 사라집니다.</li>
+      <li><strong>광고와 쿠키</strong> — 본 사이트는 구글 애드센스 광고를 게재합니다.
+        구글을 포함한 제3자 공급업체는 쿠키를 사용해 이용자의 이전 방문 기록을 바탕으로 광고를 게재할 수 있습니다.
+        맞춤 광고는 <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">구글 광고 설정</a>에서
+        해제할 수 있고, <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener">aboutads.info</a>에서
+        제3자 쿠키 사용을 차단할 수 있습니다.</li>
+      <li><strong>접속 기록</strong> — GitHub Pages 호스팅 특성상 접속 로그가 남을 수 있으나,
+        운영자는 이를 수집하거나 분석하지 않습니다.</li>
+    </ul>
+
+    <h2 id="contact">문의하기</h2>
+    <p>오류 제보, 데이터 정정 요청, 기능 제안, 광고·제휴 문의는 아래로 연락해 주세요.</p>
+    <p>· 이메일: <a href="mailto:insk1811@kakao.com">insk1811@kakao.com</a><br>
+      · GitHub: <a href="https://github.com/kimddubuck" target="_blank" rel="noopener">github.com/kimddubuck</a></p>
+  </article>
+
+  <div class="adbox">
+    <div class="adlabel">광고 / SPONSORED</div>
+    <div class="adslot">
+      <ins class="adsbygoogle" style="display:block"
+           data-ad-client="ca-pub-7416290773673983"
+           data-ad-slot="4306277753"
+           data-ad-format="auto" data-full-width-responsive="true"></ins>
+    </div>
+  </div>
+
+  <footer>
+    <div class="flinks">
+      <a href="#about">만든 사람</a><span>·</span>
+      <a href="#privacy">개인정보처리방침</a><span>·</span>
+      <a href="#contact">문의하기</a>
+    </div>
+    <div class="fnote">
+      문의 <a href="mailto:insk1811@kakao.com">insk1811@kakao.com</a><br>
+      데이터 출처: 국토교통부 · 공공데이터포털 · 금융감독원 DART · 키움증권<br>
+      본 사이트의 정보는 참고용이며, 투자 판단의 책임은 이용자 본인에게 있습니다.
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  /* 눈금자 — 자(尺)의 눈금처럼 5칸마다 긴 눈금. 이 사이트가 '재는 도구' 모음임을 나타냄 */
+  (function(){
+    var r=document.querySelector('.rule'); if(!r) return;
+    var n = window.innerWidth < 640 ? 34 : 56;
+    for(var i=0;i<n;i++){
+      var t=document.createElement('i');
+      var major = (i % 5 === 0);
+      t.style.height = major ? '100%' : (i%5===2 ? '46%' : '28%');
+      if(major) t.className='t';
+      r.appendChild(t);
+    }
+  })();
+  /* 광고 표시 */
+  try{ (adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){}
+</script>
+</body>
+</html>
